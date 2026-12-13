@@ -91,6 +91,38 @@ export const work: Project[] = [
       ],
     },
   },
+  {
+    slug: "barkley",
+    name: "Barkley",
+    symbol: "Bk",
+    kind: "Mac",
+    stack: ["Swift", "AppKit", "Open source"],
+    summary:
+      "A free, open-source robot companion for the MacBook Touch Bar that shows what Claude Code is doing and answers its prompts.",
+    stat: { value: "0%", label: "CPU while you're away" },
+    background:
+      "radial-gradient(80% 90% at 60% 30%, #b89cff, #2b50ff 50%, #0c1120)",
+    href: "https://github.com/Abdulbaxit/barkley",
+    caseStudy: {
+      summary:
+        "A macOS menu bar app that turns the Touch Bar into a live status line for Claude Code, with a little robot who reacts to what's happening.",
+      role: "Built by our founder as an open-source side project",
+      problem:
+        "AI coding agents work in the background and stop to ask for permission, so you keep switching windows to check on them. The Touch Bar sits right under your hands and is mostly unused. Barkley puts the agent's status and its questions there, so you can answer without leaving what you're doing.",
+      built: [
+        "Live status for every Claude Code session from its hooks, with a context-usage ring",
+        "Permission prompts and multiple-choice questions answered with Touch Bar buttons",
+        "An animated robot drawn in code, with moods, moves, a wardrobe and holiday outfits",
+        "Haptic clicks on the trackpad, plus music, clipboard and emoji widgets",
+        "A power-saving mode that drops to 0% CPU when you step away",
+        "Releases as a universal app and a Homebrew cask",
+      ],
+      results: [
+        "Released as free, open-source software under the MIT licence",
+        "Installable with one Homebrew command on Intel and Apple silicon Macs",
+      ],
+    },
+  },
 ];
 
 export function getProject(slug: string): Project | undefined {
