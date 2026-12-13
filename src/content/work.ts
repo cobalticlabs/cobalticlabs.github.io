@@ -43,6 +43,14 @@ export const work: Project[] = [
     background:
       "radial-gradient(80% 90% at 70% 25%, #8fa4ff, #2b50ff 45%, #0c1120)",
     href: "https://talkspresso.com/",
+    screenshots: [
+      {
+        src: "/work/talkspresso/home.jpg",
+        alt: "Talkspresso's home page, with a sample booking page showing paid video call options and open times",
+        width: 1470,
+        height: 812,
+      },
+    ],
     caseStudy: {
       summary:
         "An AI-powered booking and payments platform for coaches, consultants and freelancers, built end to end as the only developer.",
@@ -103,6 +111,36 @@ export const work: Project[] = [
     background:
       "radial-gradient(80% 90% at 60% 30%, #b89cff, #2b50ff 50%, #0c1120)",
     href: "https://github.com/Abdulbaxit/barkley",
+    screenshots: [
+      {
+        src: "/work/barkley/demo.gif",
+        alt: "Barkley on the Touch Bar: Claude works, a build fails, Barkley asks to allow git push, then celebrates",
+        width: 900,
+        height: 36,
+        strip: true,
+      },
+      {
+        src: "/work/barkley/needs-you.png",
+        alt: "A permission prompt on the Touch Bar with Allow, Always and Deny buttons",
+        width: 1500,
+        height: 60,
+        strip: true,
+      },
+      {
+        src: "/work/barkley/question.png",
+        alt: "A question from Claude Code with its options as Touch Bar buttons",
+        width: 1500,
+        height: 60,
+        strip: true,
+      },
+      {
+        src: "/work/barkley/working.png",
+        alt: "Barkley showing what Claude Code is working on",
+        width: 1080,
+        height: 60,
+        strip: true,
+      },
+    ],
     caseStudy: {
       summary:
         "A macOS menu bar app that turns the Touch Bar into a live status line for Claude Code, with a little robot who reacts to what's happening.",
