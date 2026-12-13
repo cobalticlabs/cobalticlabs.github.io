@@ -9,6 +9,7 @@ const TEXT_FIELDS = "input, textarea, select";
 export function Cursor() {
   const dotRef = useRef<HTMLDivElement>(null);
   const ringRef = useRef<HTMLDivElement>(null);
+  const glowRef = useRef<HTMLDivElement>(null);
   const [label, setLabel] = useState("");
 
   useEffect(() => {
@@ -20,7 +21,8 @@ export function Cursor() {
     ).matches;
     const dot = dotRef.current;
     const ring = ringRef.current;
-    if (!fine || reduce || !dot || !ring) return;
+    const glow = glowRef.current;
+    if (!fine || reduce || !dot || !ring || !glow) return;
 
     const root = document.documentElement;
     root.classList.add("has-cursor");
@@ -35,6 +37,7 @@ export function Cursor() {
       ry += (y - ry) * FOLLOW;
       dot.style.translate = `${x}px ${y}px`;
       ring.style.translate = `${rx}px ${ry}px`;
+      glow.style.translate = `${rx}px ${ry}px`;
       frame = requestAnimationFrame(loop);
     };
     frame = requestAnimationFrame(loop);
@@ -73,6 +76,7 @@ export function Cursor() {
 
   return (
     <>
+      <div ref={glowRef} className="cursor-glow" aria-hidden="true" />
       <div
         ref={ringRef}
         className={label ? "cursor-ring has-label" : "cursor-ring"}

@@ -56,6 +56,20 @@ export function Motion() {
           el.removeEventListener("pointerleave", leave);
         });
       });
+      document
+        .querySelectorAll<HTMLElement>("[data-spotlight]")
+        .forEach((grid) => {
+          const cells = [...grid.children] as HTMLElement[];
+          const move = (e: PointerEvent) => {
+            for (const cell of cells) {
+              const box = cell.getBoundingClientRect();
+              cell.style.setProperty("--sx", `${e.clientX - box.left}px`);
+              cell.style.setProperty("--sy", `${e.clientY - box.top}px`);
+            }
+          };
+          grid.addEventListener("pointermove", move);
+          cleanups.push(() => grid.removeEventListener("pointermove", move));
+        });
     }
 
     return () => {

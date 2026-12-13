@@ -81,3 +81,30 @@ html.cursor-hover .cursor-ring.has-label {
 .cursor-ring.has-label span {
   opacity: 1;
 }
+
+.cursor-glow {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  display: none;
+  width: 560px;
+  height: 560px;
+  margin: -280px 0 0 -280px;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgba(43, 80, 255, 0.22),
+    transparent
+  );
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+
+html.has-cursor .cursor-glow {
+  display: block;
+}
+
+html.cursor-hidden .cursor-glow {
+  opacity: 0;
+}
