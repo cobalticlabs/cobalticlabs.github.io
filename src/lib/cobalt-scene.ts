@@ -3,10 +3,13 @@ import {
   BufferAttribute,
   BufferGeometry,
   Color,
+  Euler,
   IcosahedronGeometry,
   Group,
   LineBasicMaterial,
+  LineLoop,
   LineSegments,
+  Quaternion,
   Mesh,
   PerspectiveCamera,
   Points,
@@ -38,27 +41,116 @@ const NET_LINKS = 3;
 const NET_RADIUS = 1.55;
 const NET_CORE_SCALE = 0.55;
 
-const SHAPES: Record<
-  ShapeId,
-  { box: Vector3; boxMix: number; spikes: number; kind: number; net: number }
-> = {
-  blob: { box: new Vector3(1, 1, 1), boxMix: 0, spikes: 0, kind: 0, net: 0 },
-  browser: {
-    box: new Vector3(1.3, 0.85, 0.12),
-    boxMix: 1,
+const ATOM_RADIUS = 1.75;
+const ATOM_RINGS = [7, 7, 7, 6]; // cobalt's 27 electrons
+
+/** The hero shows a cobalt atom; the services rows morph it into devices. */
+type SceneShape = ShapeId | "atom";
+
+interface Spec {
+  box: Vector3;
+  boxMix: number;
+  spikes: number;
+  kind: number;
+  net: number;
+  atom: number;
+  sheen: number;
+}
+
+const ROUND = new Vector3(1, 1, 1);
+function spec(o: Partial<Spec>): Spec {
+  return {
+    box: ROUND,
+    boxMix: 0,
     spikes: 0,
     kind: 0,
     net: 0,
-  },
-  phone: {
-    box: new Vector3(0.58, 1.15, 0.1),
-    boxMix: 1,
-    spikes: 0,
-    kind: 1,
-    net: 0,
-  },
-  network: { box: new Vector3(1, 1, 1), boxMix: 0, spikes: 0, kind: 0, net: 1 },
+    atom: 0,
+    sheen: 0.3,
+    ...o,
+  };
+}
+
+const SHAPES: Record<SceneShape, Spec> = {
+  blob: spec({}),
+  atom: spec({ atom: 1, sheen: 0.8 }),
+  browser: spec({ box: new Vector3(1.3, 0.85, 0.12), boxMix: 1 }),
+  phone: spec({ box: new Vector3(0.58, 1.15, 0.1), boxMix: 1, kind: 1 }),
+  network: spec({ net: 1 }),
 };
+
+/** Four tilted orbits with cobalt's 27 electrons spread across them. */
+function buildAtom() {
+  const group = new Group();
+  const ringMaterial = new LineBasicMaterial({
+    color: 0x8fa4ff,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    blending: AdditiveBlending,
+  });
+  const circle = new Float32Array(129 * 3);
+  for (let i = 0; i <= 128; i++) {
+    const a = (i / 128) * Math.PI * 2;
+    circle.set(
+      [Math.cos(a) * ATOM_RADIUS, Math.sin(a) * ATOM_RADIUS, 0],
+      i * 3,
+    );
+  }
+  const ringGeometry = new BufferGeometry();
+  ringGeometry.setAttribute("position", new BufferAttribute(circle, 3));
+  const tilts = ATOM_RINGS.map((_, k) =>
+    new Quaternion().setFromEuler(
+      new Euler(
+        Math.PI / 2.3,
+        (k - 1.5) * 0.25,
+        (k * Math.PI) / ATOM_RINGS.length,
+      ),
+    ),
+  );
+  for (const tilt of tilts) {
+    const ring = new LineLoop(ringGeometry, ringMaterial);
+    ring.quaternion.copy(tilt);
+    group.add(ring);
+  }
+  const total = ATOM_RINGS.reduce((a, b) => a + b, 0);
+  const electrons = new Float32Array(total * 3);
+  const electronGeometry = new BufferGeometry();
+  electronGeometry.setAttribute("position", new BufferAttribute(electrons, 3));
+  const electronMaterial = new PointsMaterial({
+    color: 0xe3e9ff,
+    size: 0.1,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    blending: AdditiveBlending,
+  });
+  group.add(new Points(electronGeometry, electronMaterial));
+  group.visible = false;
+
+  const at = new Vector3();
+  const update = (time: number) => {
+    let index = 0;
+    ATOM_RINGS.forEach((count, ring) => {
+      const speed = 0.7 + ring * 0.18;
+      for (let e = 0; e < count; e++) {
+        const a = time * speed + (e / count) * Math.PI * 2 + ring;
+        at.set(Math.cos(a) * ATOM_RADIUS, Math.sin(a) * ATOM_RADIUS, 0);
+        at.applyQuaternion(tilts[ring]);
+        electrons.set([at.x, at.y, at.z], index * 3);
+        index += 1;
+      }
+    });
+    electronGeometry.attributes.position.needsUpdate = true;
+  };
+  const dispose = () => {
+    ringGeometry.dispose();
+    ringMaterial.dispose();
+    electronGeometry.dispose();
+    electronMaterial.dispose();
+  };
+  return { group, ringMaterial, electronMaterial, update, dispose };
+}
 
 /** Nodes spread evenly on a sphere, each linked to its nearest neighbours. */
 function buildNetwork() {
@@ -101,7 +193,12 @@ function buildNetwork() {
 }
 
 function isShape(value: string | undefined): value is ShapeId {
-  return value !== undefined && value in SHAPES;
+  return (
+    value === "blob" ||
+    value === "browser" ||
+    value === "phone" ||
+    value === "network"
+  );
 }
 
 interface Layout {
@@ -165,6 +262,7 @@ export function startCobaltScene(
     uBoxMix: { value: 0 },
     uSpikes: { value: 0 },
     uKind: { value: 0 },
+    uSheen: { value: 0.3 },
     uDeep: { value: new Color("#0a1f8f") },
     uCobalt: { value: new Color("#2b50ff") },
     uGlow: { value: new Color("#9fb4ff") },
@@ -230,6 +328,10 @@ export function startCobaltScene(
   netGroup.visible = false;
   scene.add(netGroup);
   let netMix = 0;
+
+  const atom = buildAtom();
+  scene.add(atom.group);
+  let atomMix = 0;
 
   const hero = document.querySelector("[data-stage='hero']");
   const services = document.querySelector("[data-stage='services']");
@@ -330,11 +432,14 @@ export function startCobaltScene(
       shape: goal.shape,
     };
 
-    const shape = SHAPES[goal.shape];
+    const shapeId: SceneShape = goal.shape === "blob" ? "atom" : goal.shape;
+    const shape = SHAPES[shapeId];
     uniforms.uBox.value.lerp(shape.box, morph);
     uniforms.uBoxMix.value += (shape.boxMix - uniforms.uBoxMix.value) * morph;
     uniforms.uSpikes.value += (shape.spikes - uniforms.uSpikes.value) * morph;
     netMix += (shape.net - netMix) * morph;
+    atomMix += (shape.atom - atomMix) * morph;
+    uniforms.uSheen.value += (shape.sheen - uniforms.uSheen.value) * morph;
     if (shape.boxMix > 0)
       uniforms.uKind.value += (shape.kind - uniforms.uKind.value) * morph;
 
@@ -342,7 +447,8 @@ export function startCobaltScene(
     mouse.y += (target.y - mouse.y) * MOUSE_EASE;
     energy *= ENERGY_DECAY;
     uniforms.uTime.value += dt;
-    uniforms.uAmp.value = (1 + energy * 0.9) * (1 - 0.7 * netMix);
+    const core = Math.max(netMix, atomMix);
+    uniforms.uAmp.value = (1 + energy * 0.9) * (1 - 0.7 * core);
     uniforms.uMouse.value.set(mouse.x, mouse.y);
 
     const device = uniforms.uBoxMix.value;
@@ -364,9 +470,19 @@ export function startCobaltScene(
       0,
     );
     const size = (pose.radius * unitsPerPx) / BLOB_RADIUS;
-    blob.scale.setScalar(size * (1 - (1 - NET_CORE_SCALE) * netMix));
-    dust.position.copy(blob.position);
-    dust.scale.setScalar(size);
+    blob.scale.setScalar(size * (1 - (1 - NET_CORE_SCALE) * core));
+
+    atom.group.visible = atomMix > 0.01;
+    if (atom.group.visible) {
+      const t = uniforms.uTime.value;
+      atom.update(t * (1 + energy * 2.5));
+      atom.group.position.copy(blob.position);
+      atom.group.scale.setScalar(size * (0.75 + 0.25 * atomMix));
+      atom.group.rotation.y = mouse.x * 0.5 + t * 0.05;
+      atom.group.rotation.x = -mouse.y * 0.4;
+      atom.ringMaterial.opacity = 0.4 * atomMix * pose.opacity;
+      atom.electronMaterial.opacity = atomMix * pose.opacity;
+    }
 
     netGroup.visible = netMix > 0.01;
     if (netGroup.visible) {
@@ -444,6 +560,7 @@ export function startCobaltScene(
     blobGeometry.dispose();
     blobMaterial.dispose();
     dustGeometry.dispose();
+    atom.dispose();
     netNodeGeometry.dispose();
     netNodeMaterial.dispose();
     netLineGeometry.dispose();
