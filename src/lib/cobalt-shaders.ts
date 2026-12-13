@@ -60,19 +60,14 @@ uniform float uBoxMix;
 uniform float uSpikes;
 varying vec3 vPos;
 varying vec3 vBoxN;
+varying vec3 vSmoothN;
 varying vec3 vFace;
 varying float vNoise;
 ${simplexNoise}
-void main() {
-  vec3 n = normalize(position);
+
+// How far the surface is pushed out along direction n.
+float lift(vec3 n) {
   float t = uTime;
-  vec3 q = abs(n) / uBox;
-  float s = pow(pow(q.x, 8.0) + pow(q.y, 8.0) + pow(q.z, 8.0), -0.125);
-  vec3 base = mix(position, n * s * length(position), uBoxMix);
-  vec3 boxP = n * s;
-  vec3 grad = sign(boxP) * pow(abs(boxP) / uBox, vec3(7.0)) / uBox;
-  vBoxN = normalize(normalMatrix * (grad + vec3(1e-6)));
-  vFace = vec3(boxP.xy, normalize(grad + vec3(1e-6)).z);
   float n1 = snoise(n * 1.25 + vec3(t * 0.16, t * 0.11, 0.0));
   float n2 = snoise(n * 3.0 - vec3(0.0, t * 0.27, t * 0.19));
   float n3 = snoise(n * 6.0 + vec3(t * 0.35));
@@ -80,9 +75,39 @@ void main() {
   float spikes = uSpikes * 0.24 * pow(max(n3, 0.0), 1.4);
   vec3 viewN = normalize(normalMatrix * n);
   vec3 towards = normalize(vec3(uMouse * 1.4, 0.9));
-  float pull = 0.16 * pow(max(dot(viewN, towards), 0.0), 7.0) * (1.0 - uBoxMix);
+  float pull = 0.16 * clamp(uAmp, 0.0, 1.0) * pow(max(dot(viewN, towards), 0.0), 7.0) * (1.0 - uBoxMix);
+  return wobble + spikes + pull;
+}
+
+void main() {
+  vec3 n = normalize(position);
+  float radius = length(position);
+  float t = uTime;
+  vec3 q = abs(n) / uBox;
+  float s = pow(pow(q.x, 8.0) + pow(q.y, 8.0) + pow(q.z, 8.0), -0.125);
+  vec3 base = mix(position, n * s * radius, uBoxMix);
+  vec3 boxP = n * s;
+  vec3 grad = sign(boxP) * pow(abs(boxP) / uBox, vec3(7.0)) / uBox;
+  vBoxN = normalize(normalMatrix * (grad + vec3(1e-6)));
+  vFace = vec3(boxP.xy, normalize(grad + vec3(1e-6)).z);
+
+  // Smooth normal from the displaced surface, sampled a little to each side.
+  float h = lift(n);
+  vec3 t1 = normalize(cross(n, abs(n.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+  vec3 t2 = cross(n, t1);
+  float e = 0.012;
+  vec3 na = normalize(n + t1 * e);
+  vec3 nb = normalize(n + t2 * e);
+  vec3 p0 = n * (radius + h);
+  vec3 pa = na * (radius + lift(na));
+  vec3 pb = nb * (radius + lift(nb));
+  vec3 sn = normalize(cross(pa - p0, pb - p0));
+  if (dot(sn, n) < 0.0) sn = -sn;
+  vSmoothN = normalize(normalMatrix * sn);
+
+  float n1 = snoise(n * 1.25 + vec3(t * 0.16, t * 0.11, 0.0));
   vNoise = mix(n1, boxP.y / uBox.y * 0.7, uBoxMix);
-  vec4 mv = modelViewMatrix * vec4(base + n * (wobble + spikes + pull), 1.0);
+  vec4 mv = modelViewMatrix * vec4(base + n * h, 1.0);
   vPos = mv.xyz;
   gl_Position = projectionMatrix * mv;
 }
@@ -95,8 +120,10 @@ uniform vec3 uGlow;
 uniform vec3 uBox;
 uniform float uBoxMix;
 uniform float uKind;
+uniform float uSheen;
 varying vec3 vPos;
 varying vec3 vBoxN;
+varying vec3 vSmoothN;
 varying vec3 vFace;
 varying float vNoise;
 
@@ -171,9 +198,9 @@ vec4 phoneScreen(vec2 p, vec2 h, vec3 ink, vec3 glow) {
 
 void main() {
   vec3 v = normalize(-vPos);
-  vec3 dn = normalize(cross(dFdx(vPos), dFdy(vPos)));
-  if (dot(dn, v) < 0.0) dn = -dn;
-  vec3 n = normalize(mix(dn, normalize(vBoxN), uBoxMix));
+  vec3 sn = normalize(vSmoothN);
+  if (dot(sn, v) < 0.0) sn = -sn;
+  vec3 n = normalize(mix(sn, normalize(vBoxN), uBoxMix));
   float fres = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 2.4);
   vec3 r = reflect(-v, n);
   float sky = smoothstep(0.3, 0.8, r.y);
@@ -201,6 +228,8 @@ void main() {
   col += vec3(0.85, 0.9, 1.0) * strip * 0.5;
   col += uGlow * fres * 0.85;
   col += vec3(1.0) * spec * 0.9;
+  vec3 film = 0.5 + 0.5 * cos(6.2832 * (fres * 1.3 + r.y * 0.25 + vec3(0.0, 0.33, 0.67)));
+  col += film * fres * 0.45 * uSheen;
   gl_FragColor = vec4(col, 1.0);
   #include <colorspace_fragment>
 }
