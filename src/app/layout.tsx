@@ -1,9 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import { Archivo, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
+import { Analytics } from "@/components/Analytics";
 import { Cursor } from "@/components/Cursor";
 import { Intro, introScript } from "@/components/Intro";
 import { Motion } from "@/components/Motion";
+import { WhatsAppButton } from "@/components/WhatsAppButton";
 import { absoluteUrl, site } from "@/content/site";
 
 const archivo = Archivo({
@@ -75,6 +77,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {children}
         <Motion />
         <Cursor />
+        <WhatsAppButton />
+        <Analytics />
       </body>
     </html>
   );
