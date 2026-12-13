@@ -14,7 +14,15 @@ import {
   testimonials,
 } from "./home";
 import { getPost, posts } from "./posts";
-import { absoluteUrl, brandStory, element, nav, site } from "./site";
+import {
+  absoluteUrl,
+  analytics,
+  brandStory,
+  element,
+  nav,
+  site,
+  whatsapp,
+} from "./site";
 import { getProject, work } from "./work";
 
 describe("site", () => {
@@ -151,5 +159,49 @@ describe("posts", () => {
       expect(post.body.length).toBeGreaterThan(200);
       expect(getPost(post.slug)).toBe(post);
     }
+  });
+});
+
+describe("service pages", () => {
+  it("has unique URL slugs and full page content", () => {
+    expect(new Set(services.map((s) => s.slug)).size).toBe(services.length);
+    for (const s of services) {
+      expect(s.slug).toMatch(/^[a-z0-9-]+$/);
+      expect(s.page.offers.length).toBeGreaterThanOrEqual(3);
+      expect(s.page.forWho.length).toBeGreaterThan(0);
+      expect(s.page.faqs.length).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe("screenshots and contact options", () => {
+  it("points every screenshot at a public file with alt text and a size", () => {
+    for (const p of work)
+      for (const shot of p.screenshots ?? []) {
+        expect(shot.src).toMatch(
+          /^\/work\/[a-z0-9-]+\/[a-z0-9-]+\.(png|jpg|gif)$/,
+        );
+        expect(shot.alt.length).toBeGreaterThan(10);
+        expect(shot.width).toBeGreaterThan(0);
+        expect(shot.height).toBeGreaterThan(0);
+      }
+  });
+
+  it("keeps the WhatsApp number and analytics code in the right format", () => {
+    if (whatsapp.number) expect(whatsapp.number).toMatch(/^[1-9]\d{9,14}$/);
+    if (analytics.goatCounter)
+      expect(analytics.goatCounter).toMatch(/^[a-z0-9-]+$/);
+  });
+
+  it("shows starting prices in both currencies when set", () => {
+    for (const plan of engagements)
+      if (plan.from) {
+        expect(plan.from.usd).toMatch(/^\$/);
+        expect(plan.from.pkr).toMatch(/^Rs /);
+      }
+  });
+
+  it("links testimonials only over https", () => {
+    for (const t of testimonials) if (t.href) expect(t.href).toMatch(/^https:/);
   });
 });

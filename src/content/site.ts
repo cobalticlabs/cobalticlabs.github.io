@@ -36,6 +36,20 @@ export const nav = [
   { href: "/#contact", label: "Contact" },
 ] as const;
 
+/**
+ * WhatsApp number in international format, digits only (e.g. "923001234567").
+ * The floating WhatsApp button stays hidden while this is null.
+ */
+export const whatsapp: { number: string | null; message: string } = {
+  number: "923316372922",
+  message: "Hi Cobaltic Labs, I'd like to talk about a project.",
+};
+
+/** GoatCounter site code (the part before .goatcounter.com). Analytics stay off while null. */
+export const analytics: { goatCounter: string | null } = {
+  goatCounter: null,
+};
+
 export const contactForm: { web3formsKey: string | null } = {
   web3formsKey: null,
 };

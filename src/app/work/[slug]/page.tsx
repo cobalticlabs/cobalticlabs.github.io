@@ -1,4 +1,5 @@
 import type { Metadata, Route } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Footer } from "@/components/Footer";
@@ -94,6 +95,26 @@ export default async function CaseStudy({
             </dl>
           </div>
         </header>
+
+        {project.screenshots && (
+          <section className="case__shots" aria-label="Screenshots">
+            {project.screenshots.map((shot) => (
+              <figure
+                key={shot.src}
+                className={shot.strip ? "shot shot--strip" : "shot"}
+              >
+                <Image
+                  src={shot.src}
+                  alt={shot.alt}
+                  width={shot.width}
+                  height={shot.height}
+                  unoptimized={shot.src.endsWith(".gif")}
+                  sizes="(max-width: 960px) 100vw, 1240px"
+                />
+              </figure>
+            ))}
+          </section>
+        )}
 
         <div className="case__body">
           <section>

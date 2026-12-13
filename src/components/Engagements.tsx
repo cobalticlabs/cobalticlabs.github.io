@@ -16,6 +16,13 @@ export function Engagements() {
                 <li key={item}>{item}</li>
               ))}
             </ul>
+            {plan.from && (
+              <p className="plan__from">
+                <span className="mono">From</span>
+                <strong>{plan.from.usd}</strong>
+                <span>{plan.from.pkr}</span>
+              </p>
+            )}
             <p className="plan__price mono">{plan.price}</p>
             <a
               className="btn btn--ghost"

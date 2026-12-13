@@ -1,4 +1,5 @@
 import { AiDemo } from "@/components/AiDemo";
+import { AuditOffer } from "@/components/AuditOffer";
 import { BlogTeaser } from "@/components/BlogTeaser";
 import { CobaltStage } from "@/components/CobaltStage";
 import { Contact } from "@/components/Contact";
@@ -66,6 +67,7 @@ export default function Home() {
         <Services />
         <PeriodicTable />
         <AiDemo />
+        <AuditOffer />
         <Work />
         <Process />
         <Engagements />

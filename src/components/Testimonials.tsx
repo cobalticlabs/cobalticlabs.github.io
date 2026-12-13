@@ -15,7 +15,15 @@ export function Testimonials() {
           <figure key={t.name} className="quote" data-reveal="">
             <blockquote>“{t.quote}”</blockquote>
             <figcaption>
-              <strong>{t.name}</strong>
+              <strong>
+                {t.href ? (
+                  <a href={t.href} target="_blank" rel="noopener noreferrer">
+                    {t.name}
+                  </a>
+                ) : (
+                  t.name
+                )}
+              </strong>
               <span>{t.role}</span>
             </figcaption>
           </figure>

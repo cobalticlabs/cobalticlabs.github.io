@@ -1,3 +1,5 @@
+import Link from "next/link";
+import type { Route } from "next";
 import { ArrowIcon } from "./Icons";
 import { SectionHead } from "./SectionHead";
 import { services, servicesIntro } from "@/content/home";
@@ -18,7 +20,14 @@ export function Services() {
             className="service"
             data-shape={service.shape}
           >
-            <h3>{service.title}</h3>
+            <h3>
+              <Link
+                href={`/services/${service.slug}/` as Route}
+                className="service__link"
+              >
+                {service.title}
+              </Link>
+            </h3>
             <div>
               <p>{service.summary}</p>
               <div className="tags">
