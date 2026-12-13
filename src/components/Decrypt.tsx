@@ -20,7 +20,7 @@ function scrambled(text: string, revealed: number) {
 /**
  * Shows `text`, then scrambles it and settles it letter by letter once the
  * surrounding `.rise` entrance has finished. The real text is rendered on
- * the server and kept as the accessible name, so search engines and screen
+ * the server and kept as the screen-reader text, so search engines and screen
  * readers never see the scramble.
  */
 export function Decrypt({ text }: { text: string }) {
@@ -70,7 +70,8 @@ export function Decrypt({ text }: { text: string }) {
   }, [text]);
 
   return (
-    <span ref={ref} className="decrypt" aria-label={text}>
+    <span ref={ref} className="decrypt">
+      <span className="sr-only">{text}</span>
       <span ref={inner} aria-hidden="true">
         {text}
       </span>
