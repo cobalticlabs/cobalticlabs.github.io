@@ -60,6 +60,7 @@ uniform float uBoxMix;
 uniform float uSpikes;
 varying vec3 vPos;
 varying vec3 vBoxN;
+varying vec3 vFace;
 varying float vNoise;
 ${simplexNoise}
 void main() {
@@ -71,6 +72,7 @@ void main() {
   vec3 boxP = n * s;
   vec3 grad = sign(boxP) * pow(abs(boxP) / uBox, vec3(7.0)) / uBox;
   vBoxN = normalize(normalMatrix * (grad + vec3(1e-6)));
+  vFace = vec3(boxP.xy, normalize(grad + vec3(1e-6)).z);
   float n1 = snoise(n * 1.25 + vec3(t * 0.16, t * 0.11, 0.0));
   float n2 = snoise(n * 3.0 - vec3(0.0, t * 0.27, t * 0.19));
   float n3 = snoise(n * 6.0 + vec3(t * 0.35));
@@ -90,10 +92,83 @@ export const fragmentShader = /* glsl */ `
 uniform vec3 uDeep;
 uniform vec3 uCobalt;
 uniform vec3 uGlow;
+uniform vec3 uBox;
 uniform float uBoxMix;
+uniform float uKind;
 varying vec3 vPos;
 varying vec3 vBoxN;
+varying vec3 vFace;
 varying float vNoise;
+
+// Signed distance to a rounded rectangle centred at c.
+float rbox(vec2 p, vec2 c, vec2 hs, float r) {
+  vec2 d = abs(p - c) - hs + r;
+  return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - r;
+}
+
+// 1 inside the shape, 0 outside, with a soft pixel-wide edge.
+float fill(float d) {
+  float w = fwidth(d) * 0.8 + 1e-4;
+  return 1.0 - smoothstep(-w, w, d);
+}
+
+// Screen content for a browser window. p is in face units, h the half size.
+vec4 browserScreen(vec2 p, vec2 h, vec3 ink, vec3 glow) {
+  float pad = 0.05;
+  vec2 inner = h - pad;
+  float frame = fill(rbox(p, vec2(0.0), inner, 0.07));
+  float barH = 0.15;
+  float barY = inner.y - barH * 0.5;
+  float bar = fill(rbox(p, vec2(0.0, barY), vec2(inner.x, barH * 0.5), 0.0)) * frame;
+  vec3 col = mix(vec3(0.02, 0.03, 0.09), ink * 0.35, 0.5);
+  col = mix(col, vec3(0.09, 0.11, 0.22), bar);
+  // window dots
+  for (int i = 0; i < 3; i++) {
+    float x = -inner.x + 0.09 + float(i) * 0.075;
+    col = mix(col, glow * 0.9, fill(length(p - vec2(x, barY)) - 0.022) * frame);
+  }
+  // address bar
+  col = mix(col, vec3(0.16, 0.19, 0.36), fill(rbox(p, vec2(0.12, barY), vec2(inner.x * 0.5, 0.035), 0.035)) * frame);
+  // page: nav, headline, text, cards
+  float top = inner.y - barH;
+  col = mix(col, glow * 0.55, fill(rbox(p, vec2(-inner.x + 0.2, top - 0.1), vec2(0.1, 0.022), 0.02)) * frame);
+  col = mix(col, vec3(0.85, 0.9, 1.0), fill(rbox(p, vec2(-inner.x * 0.35, top - 0.26), vec2(inner.x * 0.55, 0.05), 0.02)) * frame);
+  col = mix(col, vec3(0.5, 0.56, 0.8), fill(rbox(p, vec2(-inner.x * 0.5, top - 0.38), vec2(inner.x * 0.4, 0.02), 0.02)) * frame);
+  col = mix(col, glow, fill(rbox(p, vec2(-inner.x + 0.2, top - 0.5), vec2(0.1, 0.035), 0.035)) * frame);
+  for (int i = 0; i < 3; i++) {
+    float x = -inner.x * 0.66 + float(i) * inner.x * 0.66;
+    col = mix(col, vec3(0.1, 0.14, 0.32), fill(rbox(p, vec2(x, -inner.y + 0.2), vec2(inner.x * 0.28, 0.13), 0.04)) * frame);
+  }
+  return vec4(col, frame);
+}
+
+// Screen content for a phone.
+vec4 phoneScreen(vec2 p, vec2 h, vec3 ink, vec3 glow) {
+  vec2 inner = h - 0.045;
+  float frame = fill(rbox(p, vec2(0.0), inner, 0.1));
+  vec3 col = mix(vec3(0.02, 0.03, 0.1), ink * 0.45, clamp(0.5 - p.y * 0.4, 0.0, 1.0));
+  // dynamic island
+  col = mix(col, vec3(0.0), fill(rbox(p, vec2(0.0, inner.y - 0.07), vec2(0.13, 0.03), 0.03)));
+  // app icons, 4 x 4
+  for (int r = 0; r < 4; r++) {
+    for (int c = 0; c < 4; c++) {
+      vec2 at = vec2(-inner.x + 0.15 + float(c) * (inner.x * 2.0 - 0.3) / 3.0,
+                     inner.y - 0.3 - float(r) * 0.27);
+      vec3 tint = mix(glow, vec3(0.3, 0.45, 1.0), fract(float(r * 4 + c) * 0.37));
+      col = mix(col, tint * 0.8, fill(rbox(p, at, vec2(0.075), 0.03)) * frame);
+    }
+  }
+  // dock
+  col = mix(col, vec3(0.1, 0.13, 0.3), fill(rbox(p, vec2(0.0, -inner.y + 0.17), vec2(inner.x - 0.06, 0.11), 0.08)) * frame);
+  for (int c = 0; c < 4; c++) {
+    vec2 at = vec2(-inner.x + 0.15 + float(c) * (inner.x * 2.0 - 0.3) / 3.0, -inner.y + 0.17);
+    col = mix(col, glow * 0.9, fill(rbox(p, at, vec2(0.07), 0.03)) * frame);
+  }
+  // home bar
+  col = mix(col, vec3(0.8, 0.85, 1.0), fill(rbox(p, vec2(0.0, -inner.y + 0.035), vec2(0.12, 0.008), 0.008)) * frame);
+  return vec4(col, frame);
+}
+
 void main() {
   vec3 v = normalize(-vPos);
   vec3 dn = normalize(cross(dFdx(vPos), dFdy(vPos)));
@@ -107,6 +182,21 @@ void main() {
   float spec = pow(clamp(dot(r, normalize(vec3(0.55, 0.65, 0.5))), 0.0, 1.0), 48.0);
   vec3 base = mix(uDeep, uCobalt, clamp(0.5 + 0.45 * vNoise, 0.0, 1.0));
   vec3 col = base * (0.28 + 0.72 * diff);
+
+  // Device face: draw a browser or phone screen on the front.
+  float front = smoothstep(0.75, 0.95, vFace.z) * uBoxMix;
+  if (front > 0.001) {
+    vec2 h = uBox.xy;
+    vec2 p = clamp(vFace.xy, -h, h);
+    vec4 web = browserScreen(p, h, uCobalt, uGlow);
+    vec4 phone = phoneScreen(p, h, uCobalt, uGlow);
+    vec4 screen = mix(web, phone, uKind);
+    // black bezel on the phone, cobalt frame on the browser
+    vec3 bezel = mix(col, vec3(0.015, 0.02, 0.05), uKind);
+    vec3 face = mix(bezel, screen.rgb, screen.a);
+    col = mix(col, face, front);
+  }
+
   col += uGlow * sky * 0.32;
   col += vec3(0.85, 0.9, 1.0) * strip * 0.5;
   col += uGlow * fres * 0.85;
