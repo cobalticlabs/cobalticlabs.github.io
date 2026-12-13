@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ArrowIcon } from "./Icons";
+import { Decrypt } from "./Decrypt";
 import { Rich } from "./Rich";
+import { emphasis } from "@/lib/emphasis";
 import { hero } from "@/content/home";
 import { brandStory, element, site } from "@/content/site";
 
@@ -13,7 +15,10 @@ export function Hero() {
       data-stage="hero"
     >
       <div className="wrap hero__inner">
-        <p className="mono rise" style={{ "--d": 0 } as React.CSSProperties}>
+        <p
+          className="mono rise shiny"
+          style={{ "--d": 0 } as React.CSSProperties}
+        >
           {hero.eyebrow}
         </p>
         <h1>
@@ -23,7 +28,15 @@ export function Hero() {
               className="rise"
               style={{ "--d": i + 1 } as React.CSSProperties}
             >
-              <Rich text={line} as="em" />
+              {emphasis(line).map((part, j) =>
+                part.strong ? (
+                  <em key={j}>
+                    <Decrypt text={part.text} />
+                  </em>
+                ) : (
+                  part.text
+                ),
+              )}
             </span>
           ))}
         </h1>

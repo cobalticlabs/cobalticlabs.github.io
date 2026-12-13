@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Route } from "next";
+import { CountUp } from "./CountUp";
 import { SectionHead } from "./SectionHead";
 import { workIntro } from "@/content/home";
 import { work } from "@/content/work";
@@ -46,7 +47,7 @@ export function Work() {
               <p>{project.summary}</p>
               {project.stat && (
                 <p className="card__stat">
-                  <b>{project.stat.value}</b>
+                  <CountUp value={project.stat.value} />
                   <span>{project.stat.label}</span>
                 </p>
               )}
