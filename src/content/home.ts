@@ -35,25 +35,160 @@ export const servicesIntro = {
 
 export const services: Service[] = [
   {
+    slug: "websites",
     title: "Websites & web apps",
     summary:
       "Marketing sites that load fast and rank on Google, and web apps your customers log into every day.",
     tags: ["Next.js", "React", "SEO", "Dashboards"],
     shape: "browser",
+    page: {
+      title: "Website and web app development",
+      lede: "Fast marketing websites that rank on Google, and web apps your customers log into every day. Designed, built and launched by one team in Lahore.",
+      offers: [
+        {
+          title: "Marketing websites",
+          body: "A site that loads in about a second, explains what you do clearly and turns visitors into calls or sales. Built so you can edit the words yourself.",
+        },
+        {
+          title: "Web apps and dashboards",
+          body: "Customer portals, booking systems, admin panels and internal tools, with logins, payments and the reports your team needs.",
+        },
+        {
+          title: "SEO from day one",
+          body: "Clean structure, fast pages, sitemaps and the details Google checks, so the site can be found without paying for every visit.",
+        },
+        {
+          title: "Rescue and rebuild",
+          body: "Slow or broken site? We can fix what you have or move it to a modern setup without losing your Google ranking.",
+        },
+      ],
+      forWho: [
+        "Startups launching their first product",
+        "Businesses whose current site is slow, old or hard to update",
+        "Teams that need an internal tool instead of another spreadsheet",
+      ],
+      faqs: [
+        {
+          question: "How long does a website take?",
+          answer:
+            "A marketing website usually takes two to four weeks. A web app depends on its features; the written plan after our first call gives a timeline with weekly milestones.",
+        },
+        {
+          question: "Can I edit the site myself?",
+          answer:
+            "Yes. We can set up the content so you can change text and images without a developer.",
+        },
+        {
+          question: "Do you handle hosting and the domain?",
+          answer:
+            "Yes. We set up hosting, the domain and email, in accounts you own.",
+        },
+      ],
+    },
   },
   {
+    slug: "mobile-apps",
     title: "Mobile apps",
     summary:
       "iOS and Android apps from one codebase, with the backend, payments and admin panel they need.",
     tags: ["React Native", "iOS", "Android", "Payments"],
     shape: "phone",
+    page: {
+      title: "Mobile app development",
+      lede: "iOS and Android apps from one codebase, with the backend, payments and admin panel they need to run. From the first screen to the App Store.",
+      offers: [
+        {
+          title: "iOS and Android together",
+          body: "One React Native codebase for both stores, so you launch on every phone at once and pay for one build instead of two.",
+        },
+        {
+          title: "Backend and admin panel",
+          body: "The server, database and a web dashboard for your team to manage users, orders and content.",
+        },
+        {
+          title: "Payments and logins",
+          body: "Card payments, subscriptions, sign in with Google or Apple, and push notifications.",
+        },
+        {
+          title: "App Store launch",
+          body: "We prepare the store listings, screenshots and review submissions, and handle the back-and-forth with Apple and Google.",
+        },
+      ],
+      forWho: [
+        "Founders turning an idea into a first version",
+        "Businesses that want their customers to order or book from a phone",
+        "Companies with a website that now need an app to match",
+      ],
+      faqs: [
+        {
+          question: "Do I need separate apps for iPhone and Android?",
+          answer:
+            "No. We build both from one codebase, which saves time and money and keeps them in step.",
+        },
+        {
+          question: "How long does an app take?",
+          answer:
+            "A focused first version usually takes two to three months. The written plan breaks it into weekly milestones you can test on your own phone.",
+        },
+        {
+          question: "Who publishes the app?",
+          answer:
+            "We do the submission, under your own Apple and Google developer accounts, so the app stays yours.",
+        },
+      ],
+    },
   },
   {
+    slug: "ai-automation",
     title: "AI automations & agents",
     summary:
       "Chatbots that answer from your own documents, agents that take over repetitive work, and pipelines that read PDFs and emails for you.",
     tags: ["RAG", "Agents", "Document AI", "Evaluation"],
     shape: "network",
+    page: {
+      title: "AI automation and AI agents",
+      lede: "Chatbots that answer from your own documents, agents that take over repetitive work, and pipelines that read PDFs and emails for you. Built to be checked, not just trusted.",
+      offers: [
+        {
+          title: "Chatbots on your own documents",
+          body: "An assistant that answers from your policies, products or case files, with a link to the source for every answer.",
+        },
+        {
+          title: "Document and email processing",
+          body: "Invoices, forms and emails read automatically, with the key details saved to your sheet, CRM or accounting software.",
+        },
+        {
+          title: "AI agents for repetitive work",
+          body: "Agents that sort support messages, draft replies, update records and hand anything unusual to a person.",
+        },
+        {
+          title: "Testing before it ships",
+          body: "Every AI feature gets a test set and checks on what it actually did, so a model or prompt change never quietly breaks it.",
+        },
+      ],
+      forWho: [
+        "Teams spending hours copying data between emails, PDFs and spreadsheets",
+        "Support teams answering the same questions every day",
+        "Businesses that tried a chatbot and couldn't trust its answers",
+      ],
+      faqs: [
+        {
+          question: "Is our data safe?",
+          answer:
+            "Your data stays in accounts you own, and we can use AI providers that don't train on it. We sign an NDA before you share anything.",
+        },
+        {
+          question: "What if the AI gets something wrong?",
+          answer:
+            "We design for that: answers cite their sources, uncertain cases go to a person, and every change is tested before it goes live.",
+        },
+        {
+          question: "Where do we start?",
+          answer:
+            "With a free 30-minute call. We look at how your team works and point out the tasks where AI would save the most time.",
+        },
+      ],
+    },
   },
 ];
 
@@ -151,7 +286,8 @@ export const engagements: Engagement[] = [
       "Weekly demos you can click through",
       "Launch, handover and a walkthrough for your team",
     ],
-    price: "Price agreed after the first call",
+    price: "Exact price agreed after the first call",
+    from: { usd: "$1,000", pkr: "Rs 1,50,000" },
   },
   {
     name: "Monthly support",
@@ -161,7 +297,8 @@ export const engagements: Engagement[] = [
       "New features, fixes and updates",
       "Help when something breaks",
     ],
-    price: "Monthly, based on hours",
+    price: "Per month, based on hours",
+    from: { usd: "$400", pkr: "Rs 60,000" },
   },
   {
     name: "AI automation audit",
@@ -171,16 +308,42 @@ export const engagements: Engagement[] = [
       "A list of the tasks AI can take over",
       "A plan with costs and next steps",
     ],
-    price: "A short, fixed-price review",
+    price: "Starts with a free 30-minute call",
   },
 ];
 
 export const testimonialsIntro = {
   kicker: "Kind words",
-  title: "What people say.",
+  title: "What people say about our founder.",
 };
 
-export const testimonials: Testimonial[] = [];
+export const testimonials: Testimonial[] = [
+  {
+    quote:
+      "I collaborated with him closely and daily on product priorities and delivery. He is a proactive, dependable engineer and a pleasure to work with. His greatest strength is how he approaches problems. When an issue arose, he did not simply raise it. He came back with a well-reasoned recommendation and a clear point of view, which made decisions faster and more informed.",
+    name: "Katrina Nguyen",
+    role: "Special Projects Lead, Implement AI",
+    href: "https://www.linkedin.com/in/katrina-nguyen-467b28143/",
+  },
+  {
+    quote:
+      "Abdul Basit is an excellent software engineer with strong technical knowledge and a genuinely positive attitude. I enjoyed working with him across multiple projects, each of which benefited greatly from his contributions.",
+    name: "Shahzeb M",
+    role: "CEO, Techanzy",
+  },
+  {
+    quote:
+      "Basit was a valuable contributor to our work on Happy Fish, Yat Guan, and Overmugged at Voltade. He demonstrated strong problem-solving skills, a collaborative mindset, and a commitment to delivering quality work.",
+    name: "Leonard Loo",
+    role: "CEO, Voltade",
+  },
+  {
+    quote:
+      "His work on Legiflow, the LLM Evaluator project for Turing, and n8n onboarding automation reflected his ability to adapt to different technical challenges and deliver practical solutions.",
+    name: "Aswad Ali",
+    role: "CTO, Devsarch",
+  },
+];
 
 export const faqIntro = {
   kicker: "Questions",
@@ -252,4 +415,16 @@ export const contact = {
     "AI automation",
     "Not sure yet",
   ],
+};
+
+export const auditOffer = {
+  kicker: "Free AI audit",
+  title: "Find out where AI can save your team time.",
+  body: "Book a free 30-minute call. We look at how your team works today and send you a short list of the tasks AI could take over, with rough costs. No obligation.",
+  points: [
+    "3 tasks AI could take over",
+    "Rough cost and time for each",
+    "Honest advice, even if the answer is not yet",
+  ],
+  cta: "Book my free audit",
 };
