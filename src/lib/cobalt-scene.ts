@@ -4,6 +4,9 @@ import {
   BufferGeometry,
   Color,
   IcosahedronGeometry,
+  Group,
+  LineBasicMaterial,
+  LineSegments,
   Mesh,
   PerspectiveCamera,
   Points,
@@ -30,16 +33,72 @@ const MOUSE_EASE = 0.06;
 const ENERGY_DECAY = 0.96;
 const START_TIME_S = 4.2;
 const DEVICE_ANGLE = -0.42;
+const NET_NODES = 46;
+const NET_LINKS = 3;
+const NET_RADIUS = 1.55;
+const NET_CORE_SCALE = 0.55;
 
 const SHAPES: Record<
   ShapeId,
-  { box: Vector3; boxMix: number; spikes: number }
+  { box: Vector3; boxMix: number; spikes: number; kind: number; net: number }
 > = {
-  blob: { box: new Vector3(1, 1, 1), boxMix: 0, spikes: 0 },
-  browser: { box: new Vector3(1.3, 0.85, 0.12), boxMix: 1, spikes: 0 },
-  phone: { box: new Vector3(0.58, 1.15, 0.1), boxMix: 1, spikes: 0 },
-  network: { box: new Vector3(1, 1, 1), boxMix: 0, spikes: 1 },
+  blob: { box: new Vector3(1, 1, 1), boxMix: 0, spikes: 0, kind: 0, net: 0 },
+  browser: {
+    box: new Vector3(1.3, 0.85, 0.12),
+    boxMix: 1,
+    spikes: 0,
+    kind: 0,
+    net: 0,
+  },
+  phone: {
+    box: new Vector3(0.58, 1.15, 0.1),
+    boxMix: 1,
+    spikes: 0,
+    kind: 1,
+    net: 0,
+  },
+  network: { box: new Vector3(1, 1, 1), boxMix: 0, spikes: 0, kind: 0, net: 1 },
 };
+
+/** Nodes spread evenly on a sphere, each linked to its nearest neighbours. */
+function buildNetwork() {
+  const nodes: Vector3[] = [];
+  const golden = Math.PI * (3 - Math.sqrt(5));
+  for (let i = 0; i < NET_NODES; i++) {
+    const y = 1 - (i / (NET_NODES - 1)) * 2;
+    const r = Math.sqrt(1 - y * y);
+    const a = golden * i;
+    const jitter = 0.85 + ((i * 7919) % 100) / 330;
+    nodes.push(
+      new Vector3(Math.cos(a) * r, y, Math.sin(a) * r).multiplyScalar(
+        NET_RADIUS * jitter,
+      ),
+    );
+  }
+  const seen = new Set<string>();
+  const lines: number[] = [];
+  nodes.forEach((node, i) => {
+    nodes
+      .map((other, j) => ({ j, d: node.distanceTo(other) }))
+      .filter(({ j }) => j !== i)
+      .sort((a, b) => a.d - b.d)
+      .slice(0, NET_LINKS)
+      .forEach(({ j }) => {
+        const key = i < j ? `${i}-${j}` : `${j}-${i}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+        lines.push(...node.toArray(), ...nodes[j].toArray());
+      });
+    // a spoke to the core from every third node
+    if (i % 3 === 0)
+      lines.push(
+        ...node.toArray(),
+        ...node.clone().multiplyScalar(0.35).toArray(),
+      );
+  });
+  const points = new Float32Array(nodes.flatMap((n) => n.toArray()));
+  return { points, lines: new Float32Array(lines) };
+}
 
 function isShape(value: string | undefined): value is ShapeId {
   return value !== undefined && value in SHAPES;
@@ -105,6 +164,7 @@ export function startCobaltScene(
     uBox: { value: new Vector3(1, 1, 1) },
     uBoxMix: { value: 0 },
     uSpikes: { value: 0 },
+    uKind: { value: 0 },
     uDeep: { value: new Color("#0a1f8f") },
     uCobalt: { value: new Color("#2b50ff") },
     uGlow: { value: new Color("#9fb4ff") },
@@ -143,6 +203,33 @@ export function startCobaltScene(
   });
   const dust = new Points(dustGeometry, dustMaterial);
   scene.add(dust);
+
+  const net = buildNetwork();
+  const netGroup = new Group();
+  const netNodeGeometry = new BufferGeometry();
+  netNodeGeometry.setAttribute("position", new BufferAttribute(net.points, 3));
+  const netNodeMaterial = new PointsMaterial({
+    color: 0xc7d2ff,
+    size: 0.085,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    blending: AdditiveBlending,
+  });
+  const netLineGeometry = new BufferGeometry();
+  netLineGeometry.setAttribute("position", new BufferAttribute(net.lines, 3));
+  const netLineMaterial = new LineBasicMaterial({
+    color: 0x6f8cff,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    blending: AdditiveBlending,
+  });
+  netGroup.add(new LineSegments(netLineGeometry, netLineMaterial));
+  netGroup.add(new Points(netNodeGeometry, netNodeMaterial));
+  netGroup.visible = false;
+  scene.add(netGroup);
+  let netMix = 0;
 
   const hero = document.querySelector("[data-stage='hero']");
   const services = document.querySelector("[data-stage='services']");
@@ -247,12 +334,15 @@ export function startCobaltScene(
     uniforms.uBox.value.lerp(shape.box, morph);
     uniforms.uBoxMix.value += (shape.boxMix - uniforms.uBoxMix.value) * morph;
     uniforms.uSpikes.value += (shape.spikes - uniforms.uSpikes.value) * morph;
+    netMix += (shape.net - netMix) * morph;
+    if (shape.boxMix > 0)
+      uniforms.uKind.value += (shape.kind - uniforms.uKind.value) * morph;
 
     mouse.x += (target.x - mouse.x) * MOUSE_EASE;
     mouse.y += (target.y - mouse.y) * MOUSE_EASE;
     energy *= ENERGY_DECAY;
     uniforms.uTime.value += dt;
-    uniforms.uAmp.value = 1 + energy * 0.9;
+    uniforms.uAmp.value = (1 + energy * 0.9) * (1 - 0.7 * netMix);
     uniforms.uMouse.value.set(mouse.x, mouse.y);
 
     const device = uniforms.uBoxMix.value;
@@ -273,9 +363,23 @@ export function startCobaltScene(
       (height / 2 - pose.y) * unitsPerPx,
       0,
     );
-    blob.scale.setScalar((pose.radius * unitsPerPx) / BLOB_RADIUS);
+    const size = (pose.radius * unitsPerPx) / BLOB_RADIUS;
+    blob.scale.setScalar(size * (1 - (1 - NET_CORE_SCALE) * netMix));
     dust.position.copy(blob.position);
-    dust.scale.copy(blob.scale);
+    dust.scale.setScalar(size);
+
+    netGroup.visible = netMix > 0.01;
+    if (netGroup.visible) {
+      const t = uniforms.uTime.value;
+      netGroup.position.copy(blob.position);
+      netGroup.scale.setScalar(size * (0.8 + 0.2 * netMix));
+      netGroup.rotation.y += dt * 0.18;
+      netGroup.rotation.x = 0.25 + mouse.y * 0.3;
+      netGroup.rotation.z = -mouse.x * 0.15;
+      const pulse = 0.75 + 0.25 * Math.sin(t * 2.2);
+      netLineMaterial.opacity = 0.55 * netMix * pulse * pose.opacity;
+      netNodeMaterial.opacity = netMix * pose.opacity;
+    }
 
     camera.position.x = mouse.x * 0.25;
     camera.position.y = mouse.y * 0.18;
@@ -340,6 +444,10 @@ export function startCobaltScene(
     blobGeometry.dispose();
     blobMaterial.dispose();
     dustGeometry.dispose();
+    netNodeGeometry.dispose();
+    netNodeMaterial.dispose();
+    netLineGeometry.dispose();
+    netLineMaterial.dispose();
     dustMaterial.dispose();
     renderer.dispose();
   };
