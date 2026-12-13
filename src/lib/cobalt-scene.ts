@@ -19,7 +19,7 @@ import { fragmentShader, vertexShader } from "./cobalt-shaders";
 import { stagePose, WIDE_MIN_PX, type Band, type Pose } from "./stage";
 
 const BLOB_RADIUS = 1.15;
-const DETAIL_SMALL = 40;
+const DETAIL_SMALL = 28;
 const DETAIL_LARGE = 72;
 const DUST_COUNT = 900;
 const DUST_OPACITY = 0.7;

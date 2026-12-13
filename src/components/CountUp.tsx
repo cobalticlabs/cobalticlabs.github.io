@@ -50,7 +50,8 @@ export function CountUp({ value }: { value: string }) {
   }, [target, suffix]);
 
   return (
-    <b ref={ref} aria-label={value}>
+    <b ref={ref}>
+      <span className="sr-only">{value}</span>
       <span ref={inner} aria-hidden="true">
         {value}
       </span>
