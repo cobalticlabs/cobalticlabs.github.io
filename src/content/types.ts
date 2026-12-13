@@ -1,10 +1,20 @@
 export type ShapeId = "blob" | "browser" | "phone" | "network";
 
+export interface ServicePage {
+  title: string;
+  lede: string;
+  offers: { title: string; body: string }[];
+  forWho: string[];
+  faqs: Faq[];
+}
+
 export interface Service {
+  slug: string;
   title: string;
   summary: string;
   tags: string[];
   shape: ShapeId;
+  page: ServicePage;
 }
 
 export interface Stat {
@@ -31,6 +41,16 @@ export interface Project {
   background: string;
   href?: string;
   caseStudy: CaseStudy;
+  screenshots?: Screenshot[];
+}
+
+export interface Screenshot {
+  src: string;
+  alt: string;
+  width: number;
+  height: number;
+  /** A thin strip, like the Touch Bar, shown without a browser frame. */
+  strip?: boolean;
 }
 
 export interface Step {
@@ -78,12 +98,15 @@ export interface Engagement {
   bestFor: string;
   includes: string[];
   price: string;
+  /** Starting price, shown only when set. */
+  from?: { usd: string; pkr: string };
 }
 
 export interface Testimonial {
   quote: string;
   name: string;
   role: string;
+  href?: string;
 }
 
 export interface Post {
