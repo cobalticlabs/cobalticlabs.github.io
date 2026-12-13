@@ -132,3 +132,22 @@
     font-size: 9px;
   }
 }
+
+.ptable__cell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    160px circle at var(--sx, -200px) var(--sy, -200px),
+    color-mix(in srgb, var(--g) 30%, transparent),
+    transparent 70%
+  );
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+
+.ptable__grid:hover .ptable__cell::after {
+  opacity: 1;
+}

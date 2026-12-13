@@ -24,7 +24,7 @@ export function PeriodicTable() {
             </button>
           ))}
         </div>
-        <ol className="ptable__grid">
+        <ol className="ptable__grid" data-spotlight="">
           {elements.map((el, i) => (
             <li key={el.symbol} className="ptable__cell" data-g={el.group}>
               <span className="ptable__n">{i + 1}</span>
