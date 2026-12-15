@@ -36,7 +36,8 @@ export function Cursor() {
 
     const loop = (now: number) => {
       // Same follow speed at 60Hz and 120Hz.
-      const k = 1 - Math.pow(1 - FOLLOW, Math.min(now - last, 50) / (1000 / 60));
+      const k =
+        1 - Math.pow(1 - FOLLOW, Math.min(now - last, 50) / (1000 / 60));
       last = now;
       rx += (x - rx) * k;
       ry += (y - ry) * k;
