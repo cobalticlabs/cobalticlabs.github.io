@@ -23,7 +23,7 @@ export interface Pose {
 
 export const WIDE_MIN_PX = 760;
 export const FOLLOW_MIN_PX = 1100;
-const BLOB_REACH = 1.35;
+const BLOB_REACH = 1.75;
 
 export function clamp(value: number, min = 0, max = 1): number {
   return Math.min(max, Math.max(min, value));

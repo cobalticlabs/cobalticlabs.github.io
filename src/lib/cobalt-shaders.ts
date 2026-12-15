@@ -68,14 +68,17 @@ ${simplexNoise}
 // How far the surface is pushed out along direction n.
 float lift(vec3 n) {
   float t = uTime;
-  float n1 = snoise(n * 1.25 + vec3(t * 0.16, t * 0.11, 0.0));
-  float n2 = snoise(n * 3.0 - vec3(0.0, t * 0.27, t * 0.19));
+  float n1 = snoise(n * 1.25 + vec3(t * 0.11, t * 0.08, 0.0));
+  float n2 = snoise(n * 3.0 - vec3(0.0, t * 0.17, t * 0.12));
   float n3 = snoise(n * 6.0 + vec3(t * 0.35));
-  float wobble = (n1 * 0.2 + n2 * 0.035) * uAmp * (1.0 - uBoxMix);
+  float wobble = (n1 * 0.2 + n2 * 0.025) * uAmp * (1.0 - uBoxMix);
   float spikes = uSpikes * 0.24 * pow(max(n3, 0.0), 1.4);
   vec3 viewN = normalize(normalMatrix * n);
-  vec3 towards = normalize(vec3(uMouse * 1.4, 0.9));
-  float pull = 0.16 * clamp(uAmp, 0.0, 1.0) * pow(max(dot(viewN, towards), 0.0), 7.0) * (1.0 - uBoxMix);
+  // uMouse is the cursor relative to the shape, in radii: bulge toward it, more when close.
+  float reach = length(uMouse);
+  vec3 towards = normalize(vec3(uMouse / max(reach, 1.0), 0.6));
+  float near = 1.0 - smoothstep(0.9, 3.0, reach);
+  float pull = (0.08 + 0.18 * near) * clamp(uAmp, 0.0, 1.0) * pow(max(dot(viewN, towards), 0.0), 6.0) * (1.0 - uBoxMix);
   return wobble + spikes + pull;
 }
 
@@ -105,7 +108,7 @@ void main() {
   if (dot(sn, n) < 0.0) sn = -sn;
   vSmoothN = normalize(normalMatrix * sn);
 
-  float n1 = snoise(n * 1.25 + vec3(t * 0.16, t * 0.11, 0.0));
+  float n1 = snoise(n * 1.25 + vec3(t * 0.11, t * 0.08, 0.0));
   vNoise = mix(n1, boxP.y / uBox.y * 0.7, uBoxMix);
   vec4 mv = modelViewMatrix * vec4(base + n * h, 1.0);
   vPos = mv.xyz;
