@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-const FOLLOW = 0.2;
+const FOLLOW = 0.25;
 const INTERACTIVE = "a, button, summary, label, [data-cursor]";
 const TEXT_FIELDS = "input, textarea, select";
 
@@ -31,10 +31,19 @@ export function Cursor() {
     let rx = x;
     let ry = y;
     let frame = 0;
+    let last = performance.now();
+    let checkScroll = false;
 
-    const loop = () => {
-      rx += (x - rx) * FOLLOW;
-      ry += (y - ry) * FOLLOW;
+    const loop = (now: number) => {
+      // Same follow speed at 60Hz and 120Hz.
+      const k = 1 - Math.pow(1 - FOLLOW, Math.min(now - last, 50) / (1000 / 60));
+      last = now;
+      rx += (x - rx) * k;
+      ry += (y - ry) * k;
+      if (checkScroll) {
+        checkScroll = false;
+        if (x >= 0) update(document.elementFromPoint(x, y));
+      }
       dot.style.translate = `${x}px ${y}px`;
       ring.style.translate = `${rx}px ${ry}px`;
       glow.style.translate = `${rx}px ${ry}px`;
@@ -54,8 +63,9 @@ export function Cursor() {
       y = e.clientY;
       update(e.target instanceof Element ? e.target : null);
     };
+    // Hit-test once per frame while scrolling, not on every scroll event.
     const scroll = () => {
-      if (x >= 0) update(document.elementFromPoint(x, y));
+      checkScroll = true;
     };
     const leave = () => root.classList.add("cursor-hidden");
     const enter = () => root.classList.remove("cursor-hidden");

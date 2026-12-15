@@ -32,8 +32,9 @@ const DUST_OPACITY = 0.7;
 const MAX_STEP_S = 0.05;
 const FOLLOW = 0.09;
 const MORPH = 0.06;
-const MOUSE_EASE = 0.06;
-const ENERGY_DECAY = 0.96;
+const MOUSE_EASE = 0.04;
+const AIM_EASE = 0.08;
+const ENERGY_DECAY = 0.985;
 const START_TIME_S = 4.2;
 const DEVICE_ANGLE = -0.42;
 const NET_NODES = 46;
@@ -41,7 +42,7 @@ const NET_LINKS = 3;
 const NET_RADIUS = 1.55;
 const NET_CORE_SCALE = 0.55;
 
-const ATOM_RADIUS = 1.75;
+const ATOM_RADIUS = 1.5;
 const ATOM_RINGS = [7, 7, 7, 6]; // cobalt's 27 electrons
 
 /** The hero shows a cobalt atom; the services rows morph it into devices. */
@@ -132,7 +133,7 @@ function buildAtom() {
   const update = (time: number) => {
     let index = 0;
     ATOM_RINGS.forEach((count, ring) => {
-      const speed = 0.7 + ring * 0.18;
+      const speed = 0.3 + ring * 0.08;
       for (let e = 0; e < count; e++) {
         const a = time * speed + (e / count) * Math.PI * 2 + ring;
         at.set(Math.cos(a) * ATOM_RADIUS, Math.sin(a) * ATOM_RADIUS, 0);
@@ -237,7 +238,8 @@ export function startCobaltScene(
   try {
     renderer = new WebGLRenderer({
       canvas,
-      antialias: true,
+      // Retina pixels already smooth the edges; MSAA on top costs frames.
+      antialias: (window.devicePixelRatio || 1) < 1.5,
       alpha: true,
       powerPreference: "high-performance",
     });
@@ -247,7 +249,7 @@ export function startCobaltScene(
 
   const small = window.innerWidth < WIDE_MIN_PX;
   renderer.setPixelRatio(
-    Math.min(window.devicePixelRatio || 1, small ? 1.5 : 2),
+    Math.min(window.devicePixelRatio || 1, small ? 1.25 : 1.5),
   );
 
   const scene = new Scene();
@@ -394,17 +396,23 @@ export function startCobaltScene(
 
   const target = { x: 0, y: 0 };
   const mouse = { x: 0, y: 0 };
+  // Cursor in page pixels, and where it sits relative to the shape (in radii).
+  const cursor = { x: -1e4, y: -1e4 };
+  const aim = { x: 0, y: 0 };
   let energy = 0;
   const onPointerMove = (e: PointerEvent) => {
     const x = (e.clientX / window.innerWidth) * 2 - 1;
     const y = -(e.clientY / window.innerHeight) * 2 + 1;
-    energy = Math.min(1, energy + Math.hypot(x - target.x, y - target.y) * 2.2);
+    energy = Math.min(1, energy + Math.hypot(x - target.x, y - target.y) * 1.2);
+    cursor.x = e.clientX;
+    cursor.y = e.clientY;
     target.x = x;
     target.y = y;
   };
 
   let pose: Pose | null = null;
   let spin = 0;
+  let atomClock = 0;
 
   const step = (dt: number, instant: boolean) => {
     const width = window.innerWidth;
@@ -443,23 +451,32 @@ export function startCobaltScene(
     if (shape.boxMix > 0)
       uniforms.uKind.value += (shape.kind - uniforms.uKind.value) * morph;
 
-    mouse.x += (target.x - mouse.x) * MOUSE_EASE;
-    mouse.y += (target.y - mouse.y) * MOUSE_EASE;
-    energy *= ENERGY_DECAY;
+    const mEase = instant ? 1 : ease(MOUSE_EASE, dt);
+    const aEase = instant ? 1 : ease(AIM_EASE, dt);
+    mouse.x += (target.x - mouse.x) * mEase;
+    mouse.y += (target.y - mouse.y) * mEase;
+    energy *= 1 - ease(1 - ENERGY_DECAY, dt);
     uniforms.uTime.value += dt;
+    atomClock += dt * (1 + energy * 0.5);
     const core = Math.max(netMix, atomMix);
-    uniforms.uAmp.value = (1 + energy * 0.9) * (1 - 0.7 * core);
-    uniforms.uMouse.value.set(mouse.x, mouse.y);
+    uniforms.uAmp.value = (1 + energy * 0.25) * (1 - 0.7 * core);
+    const r = Math.max(pose.radius, 1);
+    const seen = cursor.x > -1e3;
+    const aimX = seen ? (cursor.x - pose.x) / r : 0;
+    const aimY = seen ? (pose.y - cursor.y) / r : 0;
+    aim.x += (aimX - aim.x) * aEase;
+    aim.y += (aimY - aim.y) * aEase;
+    uniforms.uMouse.value.set(aim.x, aim.y);
 
     const device = uniforms.uBoxMix.value;
     spin += dt * 0.12 * (1 - device);
     const facing = nearestAngle(spin, DEVICE_ANGLE);
-    blob.rotation.y = spin + (facing - spin) * device + mouse.x * 0.25 * device;
+    blob.rotation.y = spin + (facing - spin) * device + mouse.x * 0.12 * device;
     blob.rotation.x =
-      mouse.y * 0.35 * (1 - device) + (0.12 + mouse.y * 0.2) * device;
-    blob.rotation.z = -mouse.x * 0.15 * (1 - device);
+      mouse.y * 0.12 * (1 - device) + (0.12 + mouse.y * 0.1) * device;
+    blob.rotation.z = -mouse.x * 0.05 * (1 - device);
     dust.rotation.y -= dt * 0.03;
-    dust.rotation.x = mouse.y * 0.12;
+    dust.rotation.x = mouse.y * 0.05;
     dustMaterial.opacity = DUST_OPACITY * (1 - 0.6 * device);
 
     const unitsPerPx =
@@ -475,11 +492,11 @@ export function startCobaltScene(
     atom.group.visible = atomMix > 0.01;
     if (atom.group.visible) {
       const t = uniforms.uTime.value;
-      atom.update(t * (1 + energy * 2.5));
+      atom.update(atomClock);
       atom.group.position.copy(blob.position);
       atom.group.scale.setScalar(size * (0.75 + 0.25 * atomMix));
-      atom.group.rotation.y = mouse.x * 0.5 + t * 0.05;
-      atom.group.rotation.x = -mouse.y * 0.4;
+      atom.group.rotation.y = mouse.x * 0.2 + t * 0.05;
+      atom.group.rotation.x = -mouse.y * 0.15;
       atom.ringMaterial.opacity = 0.4 * atomMix * pose.opacity;
       atom.electronMaterial.opacity = atomMix * pose.opacity;
     }
@@ -490,15 +507,15 @@ export function startCobaltScene(
       netGroup.position.copy(blob.position);
       netGroup.scale.setScalar(size * (0.8 + 0.2 * netMix));
       netGroup.rotation.y += dt * 0.18;
-      netGroup.rotation.x = 0.25 + mouse.y * 0.3;
-      netGroup.rotation.z = -mouse.x * 0.15;
+      netGroup.rotation.x = 0.25 + mouse.y * 0.12;
+      netGroup.rotation.z = -mouse.x * 0.06;
       const pulse = 0.75 + 0.25 * Math.sin(t * 2.2);
       netLineMaterial.opacity = 0.55 * netMix * pulse * pose.opacity;
       netNodeMaterial.opacity = netMix * pose.opacity;
     }
 
-    camera.position.x = mouse.x * 0.25;
-    camera.position.y = mouse.y * 0.18;
+    camera.position.x = mouse.x * 0.08;
+    camera.position.y = mouse.y * 0.06;
     camera.lookAt(camera.position.x * 0.6, camera.position.y * 0.6, 0);
 
     canvas.style.opacity = pose.opacity.toFixed(3);
