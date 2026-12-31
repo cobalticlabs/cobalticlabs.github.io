@@ -4,8 +4,13 @@ import {
   DUST,
   ELECTRON,
   NUCLEUS,
+  MARK_SIZE,
+  markArea,
+  onMark,
   ringPoint,
+  sampleMarks,
   samplePoints,
+  SERVICE_MARKS,
   SHELL_ELECTRONS,
   SHELLS,
 } from "./particles";
@@ -79,5 +84,55 @@ describe("samplePoints", () => {
   it("returns the centre for an empty drawing instead of failing", () => {
     const points = samplePoints(new Uint8ClampedArray(16), 2, 3);
     expect(Array.from(points)).toEqual([0, 0, 0, 0, 0, 0]);
+  });
+});
+
+describe("service shapes", () => {
+  it("tells inside from outside for each kind of mark", () => {
+    const outline = {
+      type: "box",
+      x: 0,
+      y: 0,
+      w: 100,
+      h: 50,
+      r: 10,
+      stroke: 4,
+    } as const;
+    expect(onMark(outline, 50, 1)).toBe(true);
+    expect(onMark(outline, 50, 25)).toBe(false);
+    expect(onMark({ ...outline, stroke: undefined }, 50, 25)).toBe(true);
+    expect(onMark({ type: "dot", x: 10, y: 10, r: 5 }, 13, 13)).toBe(true);
+    const line = { type: "line", x1: 0, y1: 0, x2: 100, y2: 0, w: 6 } as const;
+    expect(onMark(line, 50, 2.9)).toBe(true);
+    expect(onMark(line, 50, 3.5)).toBe(false);
+  });
+
+  it("measures area close to a pixel count", () => {
+    const filled = { type: "box", x: 0, y: 0, w: 40, h: 20, r: 6 } as const;
+    let lit = 0;
+    for (let y = 0; y < 20; y += 0.25)
+      for (let x = 0; x < 40; x += 0.25) if (onMark(filled, x, y)) lit++;
+    expect(lit / 16).toBeCloseTo(markArea(filled), -1);
+  });
+
+  it("puts every particle on the browser, phone and network", () => {
+    for (const [name, marks] of Object.entries(SERVICE_MARKS)) {
+      const points = sampleMarks(marks, 1400, seeded(5));
+      expect(points, name).toHaveLength(2800);
+      for (let i = 0; i < points.length; i += 2) {
+        const x = ((points[i] + 1) / 2) * MARK_SIZE;
+        const y = ((points[i + 1] + 1) / 2) * MARK_SIZE;
+        // Doubled-up points get a little jitter (up to 1% of the size).
+        const near = marks.some(
+          (m) =>
+            onMark(m, x, y) ||
+            onMark(m, x + 3.2, y) ||
+            onMark(m, x - 3.2, y) ||
+            onMark(m, x, y + 3.2) ||
+            onMark(m, x, y - 3.2),
+        );
+        expect(near, name).toBe(true);
+      }
+    }
   });
 });

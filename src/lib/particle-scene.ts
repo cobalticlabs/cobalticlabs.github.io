@@ -5,7 +5,10 @@ import {
   ELECTRON,
   NUCLEUS,
   ringPoint,
+  MARK_SIZE,
+  sampleMarks,
   samplePoints,
+  SERVICE_MARKS,
   SHELLS,
 } from "./particles";
 import {
@@ -20,8 +23,10 @@ import {
 
 const COUNT_WIDE = 2600;
 const COUNT_SMALL = 1400;
-const SAMPLE_PX = 320;
 const MAX_DPR = 2;
+// Phones draw fewer pixels and about 30 frames a second, to stay light.
+const MAX_DPR_SMALL = 1.5;
+const FRAME_GAP_SMALL_MS = 30;
 const PERSPECTIVE = 4;
 const SPIN = 0.18;
 const PITCH = 0.18;
@@ -34,6 +39,10 @@ const GLOW_IN_S = 2.1;
 const BURST_DIM = 0.55;
 const FLAT_DOT = 1.9;
 const EDGE = 10;
+const IDLE_TIMEOUT_MS = 3000;
+/** Draw the Co tile once it is this many screens below the viewport. */
+const TILE_LEAD = 2;
+const IDLE_FALLBACK_MS = 200;
 
 // Cobalt & Copper: copper electrons, a bone nucleus, cobalt rings by depth.
 const INKS = [
@@ -53,112 +62,22 @@ const STEEL = 5;
 const GLOW_RGB = "36, 70, 230";
 
 type Flat = Exclude<Form, "atom">;
-type Pen = CanvasRenderingContext2D;
-
-function box(g: Pen, x: number, y: number, w: number, h: number, r: number) {
+/** The Co tile has text, so it is drawn on a canvas and then sampled. */
+function drawTile(g: CanvasRenderingContext2D, font: string) {
+  g.lineWidth = 9;
   g.beginPath();
-  if (g.roundRect) g.roundRect(x, y, w, h, r);
-  else g.rect(x, y, w, h);
+  if (g.roundRect) g.roundRect(14, 14, 292, 292, 30);
+  else g.rect(14, 14, 292, 292);
+  g.stroke();
+  if ("fontStretch" in g) g.fontStretch = "expanded";
+  g.font = `800 52px ${font}`;
+  g.fillText("27", 44, 92);
+  g.textAlign = "center";
+  g.font = `800 150px ${font}`;
+  g.fillText("Co", 160, 221);
+  g.font = `700 38px ${font}`;
+  g.fillText("Cobalt", 160, 276);
 }
-
-function dot(g: Pen, x: number, y: number, r: number) {
-  g.beginPath();
-  g.arc(x, y, r, 0, Math.PI * 2);
-  g.fill();
-}
-
-/** Each flat form, drawn in white on a 320px square and then sampled. */
-const DRAWINGS: Record<Flat, (g: Pen, font: string) => void> = {
-  tile(g, font) {
-    g.lineWidth = 9;
-    box(g, 14, 14, 292, 292, 30);
-    g.stroke();
-    if ("fontStretch" in g) g.fontStretch = "expanded";
-    g.font = `800 52px ${font}`;
-    g.fillText("27", 44, 92);
-    g.textAlign = "center";
-    g.font = `800 150px ${font}`;
-    g.fillText("Co", 160, 221);
-    g.font = `700 38px ${font}`;
-    g.fillText("Cobalt", 160, 276);
-  },
-  browser(g) {
-    g.lineWidth = 8;
-    box(g, 16, 52, 288, 216, 18);
-    g.stroke();
-    g.beginPath();
-    g.moveTo(16, 98);
-    g.lineTo(304, 98);
-    g.stroke();
-    for (const x of [44, 66, 88]) dot(g, x, 75, 7);
-    box(g, 116, 67, 160, 16, 8);
-    g.fill();
-    g.fillRect(44, 122, 150, 18);
-    g.fillRect(44, 154, 232, 8);
-    g.fillRect(44, 172, 196, 8);
-    g.lineWidth = 5;
-    box(g, 44, 198, 108, 46, 8);
-    g.stroke();
-    box(g, 168, 198, 108, 46, 8);
-    g.stroke();
-  },
-  phone(g) {
-    g.lineWidth = 8;
-    box(g, 98, 16, 124, 288, 26);
-    g.stroke();
-    box(g, 140, 32, 40, 10, 5);
-    g.fill();
-    box(g, 118, 60, 84, 40, 8);
-    g.fill();
-    g.fillRect(118, 114, 84, 7);
-    g.fillRect(118, 130, 60, 7);
-    for (const [x, y] of [
-      [118, 154],
-      [164, 154],
-      [118, 200],
-      [164, 200],
-    ]) {
-      box(g, x, y, 38, 38, 8);
-      g.fill();
-    }
-    box(g, 136, 280, 48, 6, 3);
-    g.fill();
-  },
-  network(g) {
-    const nodes = [
-      [160, 160, 24],
-      [70, 82, 12],
-      [252, 70, 12],
-      [276, 200, 12],
-      [92, 252, 12],
-      [186, 284, 10],
-      [36, 172, 9],
-      [196, 34, 9],
-    ];
-    const links = [
-      [0, 1],
-      [0, 2],
-      [0, 3],
-      [0, 4],
-      [0, 5],
-      [1, 6],
-      [1, 7],
-      [7, 2],
-      [2, 3],
-      [3, 5],
-      [5, 4],
-      [4, 6],
-    ];
-    g.lineWidth = 5;
-    for (const [a, b] of links) {
-      g.beginPath();
-      g.moveTo(nodes[a][0], nodes[a][1]);
-      g.lineTo(nodes[b][0], nodes[b][1]);
-      g.stroke();
-    }
-    for (const [x, y, r] of nodes) dot(g, x, y, r);
-  },
-};
 
 function isShape(value: string | undefined): value is ShapeId {
   return value === "browser" || value === "phone" || value === "network";
@@ -195,39 +114,54 @@ export function startParticleScene(
   const ctx = canvas.getContext("2d");
   if (!ctx) return () => {};
 
-  const count = window.innerWidth < WIDE_MIN_PX ? COUNT_SMALL : COUNT_WIDE;
+  const small = window.innerWidth < WIDE_MIN_PX;
+  const count = small ? COUNT_SMALL : COUNT_WIDE;
   const atom = buildAtom(count);
   const font =
     getComputedStyle(document.documentElement)
       .getPropertyValue("--font-archivo")
       .trim() || "sans-serif";
 
-  const sample = (form: Flat) => {
+  const sampleTile = () => {
     const paper = document.createElement("canvas");
-    paper.width = paper.height = SAMPLE_PX;
+    paper.width = paper.height = MARK_SIZE;
     const g = paper.getContext("2d", { willReadFrequently: true });
     if (!g) return new Float32Array(count * 2);
     g.fillStyle = g.strokeStyle = "#fff";
-    g.lineCap = "round";
-    DRAWINGS[form](g, font);
+    drawTile(g, font);
     return samplePoints(
-      g.getImageData(0, 0, SAMPLE_PX, SAMPLE_PX).data,
-      SAMPLE_PX,
+      g.getImageData(0, 0, MARK_SIZE, MARK_SIZE).data,
+      MARK_SIZE,
       count,
     );
   };
-  const targets = {} as Record<Flat, Float32Array>;
-  for (const form of Object.keys(DRAWINGS) as Flat[])
-    targets[form] = sample(form);
+  // Service shapes are worked out with maths (about a millisecond), so they
+  // are made the first time they are needed.
+  const targets: Partial<Record<Flat, Float32Array>> = {};
+  const targetFor = (form: Flat) =>
+    (targets[form] ??=
+      form === "tile" ? sampleTile() : sampleMarks(SERVICE_MARKS[form], count));
 
-  // The tile has text: draw it again once the brand font is ready.
   let alive = true;
-  document.fonts
-    ?.load(`800 150px ${font}`)
-    .then(() => {
-      if (alive) targets.tile = sample("tile");
-    })
-    .catch(() => {});
+  const whenIdle = (task: () => void) =>
+    typeof window.requestIdleCallback === "function"
+      ? window.requestIdleCallback(task, { timeout: IDLE_TIMEOUT_MS })
+      : window.setTimeout(task, IDLE_FALLBACK_MS);
+
+  // The tile has text, and a canvas's first text is slow (tens of ms), so
+  // it is drawn only once the tile is two screens away, in the brand font.
+  let tileQueued = false;
+  const queueTile = () => {
+    tileQueued = true;
+    document.fonts
+      ?.load(`800 150px ${font}`)
+      .catch(() => {})
+      .then(() =>
+        whenIdle(() => {
+          if (alive) targetFor("tile");
+        }),
+      );
+  };
 
   // Layout, measured once and again whenever the page changes size.
   const focusEl = document.querySelector("[data-stage-focus]");
@@ -292,7 +226,10 @@ export function startParticleScene(
   const resize = () => {
     width = window.innerWidth;
     height = window.innerHeight;
-    const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+    const dpr = Math.min(
+      window.devicePixelRatio || 1,
+      small ? MAX_DPR_SMALL : MAX_DPR,
+    );
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -318,7 +255,8 @@ export function startParticleScene(
   const startedAt = performance.now() / 1000;
 
   const glow = (x: number, y: number, r: number, alpha: number) => {
-    if (alpha < 0.01 || r < 1) return;
+    // Phones already have a CSS glow behind the hero.
+    if (small || alpha < 0.01 || r < 1) return;
     const g = ctx.createRadialGradient(x, y, 0, x, y, r);
     g.addColorStop(0, `rgba(${GLOW_RGB}, ${alpha})`);
     g.addColorStop(1, `rgba(${GLOW_RGB}, 0)`);
@@ -330,6 +268,12 @@ export function startParticleScene(
     const t = now / 1000;
     const age = reduceMotion ? 99 : t - startedAt;
     const scroll = window.scrollY;
+    if (
+      !tileQueued &&
+      layout.tile &&
+      layout.tile.top - scroll < height * TILE_LEAD
+    )
+      queueTile();
     const focus = layout.focus
       ? inView(layout.focus, scroll)
       : { left: 0, top: 0, width, height: height * 0.5 };
@@ -361,7 +305,7 @@ export function startParticleScene(
     const place = (spot: Spot, i: number, out: number[]) => {
       const kind = atom.kind[i];
       if (spot.form !== "atom") {
-        const to = targets[spot.form];
+        const to = targetFor(spot.form);
         out[0] = spot.x + to[i * 2] * spot.size;
         out[1] = spot.y + to[i * 2 + 1] * spot.size;
         out[2] = FLAT_DOT;
@@ -493,10 +437,15 @@ export function startParticleScene(
   };
 
   let frame = 0;
+  let drawnAt = -Infinity;
+  const gap = small ? FRAME_GAP_SMALL_MS : 0;
   const tick = (now: number) => {
     frame = 0;
     if (document.hidden) return;
-    draw(now);
+    if (now - drawnAt >= gap) {
+      draw(now);
+      drawnAt = now;
+    }
     frame = requestAnimationFrame(tick);
   };
   const play = () => {

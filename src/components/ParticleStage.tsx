@@ -2,13 +2,10 @@
 
 import { useEffect, useRef } from "react";
 import { INTRO_OUT_EVENT, introCanPlay } from "@/lib/intro";
-import { WIDE_MIN_PX } from "@/lib/stage";
 
 const IDLE_TIMEOUT_MS = 2000;
 const IDLE_FALLBACK_MS = 300;
 const INTRO_FALLBACK_MS = 7500;
-const PHONE_FALLBACK_MS = 9000;
-const WAKE_EVENTS = ["pointerdown", "touchstart", "scroll", "keydown"];
 
 export function ParticleStage() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -41,34 +38,21 @@ export function ParticleStage() {
         : window.setTimeout(begin, IDLE_FALLBACK_MS);
     };
 
-    // Phones draw the particles once the visitor touches or scrolls, so the
-    // first load stays light.
-    let wake: number | undefined;
-    const wakeUp = () => {
-      window.clearTimeout(wake);
-      WAKE_EVENTS.forEach((e) => window.removeEventListener(e, wakeUp));
-      schedule();
-    };
-
+    let fallback: number | undefined;
     if (introCanPlay()) {
       // The particles gather as the intro word moves into place.
       load();
       window.addEventListener(INTRO_OUT_EVENT, begin, { once: true });
-      wake = window.setTimeout(begin, INTRO_FALLBACK_MS);
-    } else if (window.innerWidth < WIDE_MIN_PX) {
-      WAKE_EVENTS.forEach((e) =>
-        window.addEventListener(e, wakeUp, { once: true, passive: true }),
-      );
-      wake = window.setTimeout(wakeUp, PHONE_FALLBACK_MS);
+      fallback = window.setTimeout(begin, INTRO_FALLBACK_MS);
     } else {
+      // No intro (phones, return visits): start once the page is idle.
       schedule();
     }
 
     return () => {
       cancelled = true;
-      window.clearTimeout(wake);
+      window.clearTimeout(fallback);
       window.removeEventListener(INTRO_OUT_EVENT, begin);
-      WAKE_EVENTS.forEach((e) => window.removeEventListener(e, wakeUp));
       if (hasIdle) window.cancelIdleCallback(idle);
       else window.clearTimeout(idle);
       stop?.();
