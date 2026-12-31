@@ -5,8 +5,8 @@ mobile apps and AI automations.
 
 ## Tech
 
-Next.js 16 (App Router, static export), React 19, Tailwind CSS 4, TypeScript and
-three.js for the hero's 3D shape. Prettier for formatting, Vitest for tests.
+Next.js 16 (App Router, static export), React 19, Tailwind CSS 4 and
+TypeScript. Prettier for formatting, Vitest for tests.
 
 ```bash
 npm install
@@ -47,16 +47,25 @@ the type scale live in `src/app/styles/tokens.css`. Each part of the page has
 its own stylesheet in `src/app/styles/`, imported in order by
 `src/app/globals.css`.
 
-The 3D shape is a three.js mesh with a noise shader
-(`src/lib/cobalt-shaders.ts`), drawn on a fixed canvas by
-`src/lib/cobalt-scene.ts`. On wide screens it follows the page from the hero to
-the services and morphs into the shape of the service in view (a browser, a
-phone or a network); where it sits is worked out by `stagePose` in
-`src/lib/stage.ts`. It loads after the page, stops drawing while hidden, holds
-still under `prefers-reduced-motion`, and leaves the hero's glow in place when
-a device has no WebGL.
+The palette is Cobalt & Copper: near-black carbon, warm bone text, cobalt blue
+for the brand and copper only for small highlights.
 
-Other motion: a one-time intro (`Intro`), heading reveals and card tilt
+The hero is a cobalt atom made of particles (27 copper electrons in shells of
+2, 8, 15 and 2), drawn on a fixed 2D canvas by `src/lib/particle-scene.ts`
+from the geometry in `src/lib/particles.ts`. As the page scrolls the particles
+burst apart and re-form: on wide screens as the service in view beside the
+services (a browser, a phone or a network), then as the Co tile beside the
+periodic table. Where they go is worked out by `stagePose` in
+`src/lib/stage.ts`. The scene loads after the page (on phones after the first
+touch or scroll), stops drawing while hidden and holds still under
+`prefers-reduced-motion`.
+
+On a first visit to the home page on a wide screen, `Intro` plays once: a dot
+stretches into a bar, COBALTIC tumbles out of it, scrambles into SOFTWARE and
+flies into the hero. It can be skipped (button or Esc), and it never plays on
+phones or under `prefers-reduced-motion`.
+
+Other motion: heading reveals and card tilt
 (`Motion`), a custom cursor on mouse devices (`Cursor`) and a background that
 warms towards cobalt as the page scrolls (a CSS scroll-driven animation). All
 of it stands down under `prefers-reduced-motion`.
