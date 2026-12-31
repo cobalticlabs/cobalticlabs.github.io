@@ -14,6 +14,31 @@
   --g: var(--g-ai);
 }
 
+.ptable__top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0 48px;
+}
+
+.ptable__co {
+  width: clamp(150px, 15vw, 210px);
+  aspect-ratio: 1;
+  margin-bottom: clamp(32px, 4vw, 56px);
+}
+
+@media (max-width: 759px) {
+  .ptable__top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ptable__co {
+    order: -1;
+    width: 140px;
+    margin-bottom: 20px;
+  }
+}
+
 .ptable__legend {
   display: flex;
   flex-wrap: wrap;
