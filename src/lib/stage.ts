@@ -5,25 +5,51 @@ export interface Band {
   bottom: number;
 }
 
+export interface Box {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+/** What the particles draw: the hero atom, a service picture or the Co tile. */
+export type Form = "atom" | ShapeId | "tile";
+
+/** A form at a place on screen. `size` is the half-width it fills, in px. */
+export interface Spot {
+  x: number;
+  y: number;
+  size: number;
+  form: Form;
+}
+
+/** Everything in viewport pixels, measured on each frame. */
 export interface StageInput {
   width: number;
   height: number;
-  hero: Band;
+  /** Where the hero atom sits. */
+  focus: Box;
   services: Band | null;
+  /** The empty box beside the periodic table that the Co tile fills. */
+  tile: Box | null;
+  /** The service in view (or under the mouse). */
   shape: ShapeId;
 }
 
+/**
+ * The particles go from one spot to the next as `mix` runs from 0 to 1. On
+ * the way they scatter across the screen (`burst`), peaking halfway.
+ */
 export interface Pose {
-  x: number;
-  y: number;
-  radius: number;
-  opacity: number;
-  shape: ShapeId;
+  from: Spot;
+  to: Spot;
+  mix: number;
+  burst: number;
 }
 
 export const WIDE_MIN_PX = 760;
 export const FOLLOW_MIN_PX = 1100;
-const BLOB_REACH = 1.75;
+const ATOM_FILL = 0.47;
 
 export function clamp(value: number, min = 0, max = 1): number {
   return Math.min(max, Math.max(min, value));
@@ -38,52 +64,60 @@ export function smoothstep(
   return t * t * (3 - 2 * t);
 }
 
-function mix(a: number, b: number, t: number): number {
-  return a + (b - a) * t;
+export function atomSpot(focus: Box): Spot {
+  return {
+    x: focus.left + focus.width / 2,
+    y: focus.top + focus.height / 2,
+    size: Math.min(focus.width, focus.height) * ATOM_FILL,
+    form: "atom",
+  };
 }
 
-export function heroPose({ width, height, hero }: StageInput): Pose {
-  const heroHeight = hero.bottom - hero.top;
-  if (width < WIDE_MIN_PX) {
-    const radius = Math.min(width * 0.36, 150);
-    return {
-      x: width / 2,
-      y: hero.top + radius + 40,
-      radius,
-      opacity: smoothstep(0, height * 0.35, hero.bottom - radius),
-      shape: "blob",
-    };
-  }
-  const radius = Math.min(heroHeight * 0.33, width * 0.18, 300);
+export function tileSpot(tile: Box): Spot {
   return {
-    x: Math.min(width * 0.72, width - radius * BLOB_REACH - 16),
-    y: hero.top + heroHeight * 0.5,
-    radius,
-    opacity: 1,
-    shape: "blob",
+    x: tile.left + tile.width / 2,
+    y: tile.top + tile.height / 2,
+    size: Math.min(tile.width, tile.height) / 2,
+    form: "tile",
   };
+}
+
+/** Beside the services list, on the right, held on screen while it scrolls. */
+export function parkedSpot(
+  width: number,
+  height: number,
+  services: Band,
+  shape: ShapeId,
+): Spot {
+  const size = Math.min(height * 0.22, width * 0.13, 190);
+  return {
+    x: width * 0.8,
+    y: Math.min(height * 0.5, services.bottom - size - 32),
+    size,
+    form: shape,
+  };
+}
+
+function travel(from: Spot, to: Spot, mix: number): Pose {
+  return { from, to, mix, burst: Math.sin(mix * Math.PI) };
 }
 
 export function stagePose(input: StageInput): Pose {
-  const start = heroPose(input);
-  const { width, height, services } = input;
-  if (width < FOLLOW_MIN_PX || !services) return start;
+  const { width, height, services, tile, shape } = input;
+  const atom = atomSpot(input.focus);
+  const end = tile && tileSpot(tile);
+  const arrive = tile ? smoothstep(height * 0.95, height * 0.45, tile.top) : 0;
 
+  // Narrow screens have no room beside the services: the atom scrolls away
+  // with the hero and the particles come back for the tile.
+  if (width < FOLLOW_MIN_PX || !services) {
+    return end && arrive > 0
+      ? travel(atom, end, arrive)
+      : travel(atom, atom, 0);
+  }
+
+  const parked = parkedSpot(width, height, services, shape);
+  if (end && arrive > 0) return travel(parked, end, arrive);
   const enter = smoothstep(height * 0.85, height * 0.35, services.top);
-  if (enter === 0) return start;
-
-  const radius = Math.min(height * 0.22, width * 0.13, 190);
-  const parked = {
-    x: width * 0.8,
-    y: Math.min(height * 0.5, services.bottom - radius - 32),
-  };
-  const leave = smoothstep(height * 0.55, height * 0.15, services.bottom);
-
-  return {
-    x: mix(start.x, parked.x, enter),
-    y: mix(start.y, parked.y, enter),
-    radius: mix(start.radius, radius, enter),
-    opacity: 1 - leave,
-    shape: enter > 0.5 ? input.shape : "blob",
-  };
+  return travel(atom, parked, enter);
 }
