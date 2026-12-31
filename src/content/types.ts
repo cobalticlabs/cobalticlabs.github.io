@@ -1,4 +1,4 @@
-export type ShapeId = "blob" | "browser" | "phone" | "network";
+export type ShapeId = "browser" | "phone" | "network";
 
 export interface ServicePage {
   title: string;
