@@ -3,10 +3,10 @@ import { Archivo, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 import { Analytics } from "@/components/Analytics";
 import { Cursor } from "@/components/Cursor";
-import { Intro, introScript } from "@/components/Intro";
 import { Motion } from "@/components/Motion";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
 import { absoluteUrl, site } from "@/content/site";
+import { introScript } from "@/lib/intro";
 
 const archivo = Archivo({
   subsets: ["latin"],
@@ -55,7 +55,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#06080f",
+  themeColor: "#0a0b0e",
   colorScheme: "dark",
   viewportFit: "cover",
 };
@@ -72,7 +72,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: introScript }} />
       </head>
       <body>
-        <Intro />
         <div className="backdrop" aria-hidden="true" />
         {children}
         <Motion />
