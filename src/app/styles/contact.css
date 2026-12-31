@@ -99,14 +99,14 @@
   flex: none;
   padding: 8px 14px;
   border-radius: 999px;
-  background: rgba(6, 8, 15, 0.35);
+  background: rgba(10, 11, 14, 0.35);
   color: var(--on-cobalt);
   font: 600 13px var(--font-body);
   cursor: pointer;
 }
 
 .email button:hover {
-  background: rgba(6, 8, 15, 0.55);
+  background: rgba(10, 11, 14, 0.55);
 }
 
 .cform {
@@ -115,7 +115,7 @@
   padding: clamp(20px, 3vw, 32px);
   border: 1px solid rgba(255, 255, 255, 0.25);
   border-radius: 20px;
-  background: rgba(6, 8, 15, 0.22);
+  background: rgba(10, 11, 14, 0.22);
 }
 
 .cform__title {
@@ -143,7 +143,7 @@
   padding: 12px 14px;
   border: 1px solid rgba(255, 255, 255, 0.3);
   border-radius: 12px;
-  background-color: rgba(6, 8, 15, 0.35);
+  background-color: rgba(10, 11, 14, 0.35);
   color: var(--on-cobalt);
   font: inherit;
   font-weight: 400;

@@ -3,7 +3,7 @@ html {
   background:
     radial-gradient(
       900px 640px at 72% 380px,
-      rgba(43, 80, 255, 0.26),
+      rgba(36, 70, 230, 0.26),
       transparent 70%
     ),
     var(--bg);
@@ -44,6 +44,11 @@ main,
   height: 100%;
   opacity: 0;
   pointer-events: none;
+  transition: opacity 0.6s ease;
+}
+
+.stage.is-ready {
+  opacity: 1;
 }
 
 .backdrop {
@@ -54,7 +59,7 @@ main,
   pointer-events: none;
   background: radial-gradient(
     90% 60% at 50% 115%,
-    rgba(43, 80, 255, 0.55),
+    rgba(36, 70, 230, 0.55),
     transparent 70%
   );
 }
@@ -131,7 +136,7 @@ section[id] {
   font-family: var(--font-mono);
   font-style: normal;
   font-size: 8px;
-  color: var(--cobalt-light);
+  color: var(--copper);
 }
 
 .icon {
@@ -196,8 +201,9 @@ section[id] {
 
 @media (prefers-reduced-motion: no-preference) {
   @media (min-width: 760px) {
+    /* The hero copy waits for the intro word to land. */
     html:not(.intro-seen) {
-      --intro-delay: 0.7s;
+      --intro-delay: 3.3s;
     }
   }
 

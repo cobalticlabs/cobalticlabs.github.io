@@ -1,99 +1,170 @@
+/* The first-visit intro (Intro.tsx). Hidden unless it is going to play. */
 .intro {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 18px;
-  background: var(--bg);
-  pointer-events: none;
-  animation: intro-out 0.45s var(--ease-out) 0.6s forwards;
-}
-
-html.intro-seen .intro {
   display: none;
 }
 
-.intro__tile {
+@media (min-width: 760px) and (prefers-reduced-motion: no-preference) {
+  html:not(.intro-seen) .intro {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    background-color: var(--bg);
+    transition: background-color 0.7s ease;
+    /* If the script never runs, get out of the way anyway. */
+    animation: intro-failsafe 0.4s ease 7s forwards;
+  }
+
+  html:not(.intro-seen) .intro::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+      44% 36% at 50% 50%,
+      rgba(36, 70, 230, 0.14),
+      transparent 70%
+    );
+    animation: intro-glow 1s ease 0.2s backwards;
+    transition: opacity 0.6s ease;
+  }
+
+  html.intro-out .intro {
+    background-color: transparent;
+    pointer-events: none;
+  }
+
+  html.intro-out .intro::before,
+  html.intro-out .intro__skip {
+    opacity: 0;
+  }
+
+  html.intro-done .intro {
+    display: none;
+  }
+
+  /* The hero word waits under the intro until the moving word lands on it. */
+  html:not(.intro-seen):not(.intro-done) .hero__word {
+    animation: intro-hold 0.4s ease 7s both;
+  }
+}
+
+.intro__stage {
   position: relative;
-  display: grid;
-  place-items: center;
-  width: 120px;
-  height: 120px;
-  border: 2px solid var(--cobalt);
-  border-radius: 16px;
-  background: linear-gradient(150deg, var(--surface-2), var(--bg));
-  animation: intro-tile 0.45s var(--ease-out) both;
 }
 
-.intro__tile b {
-  font-family: var(--font-display);
-  font-stretch: 110%;
-  font-weight: 800;
-  font-size: 52px;
-  line-height: 1;
+.intro__word {
+  perspective: 900px;
+  transition: transform 1s cubic-bezier(0.75, 0, 0.2, 1);
 }
 
-@property --n {
-  syntax: "<integer>";
-  initial-value: 0;
-  inherits: false;
+.intro .bigword__l {
+  transform-origin: 50% 90%;
+  animation: intro-letter 0.75s cubic-bezier(0.2, 1.25, 0.35, 1) both;
+  animation-delay: calc(1.12s + var(--i) * 60ms);
 }
 
-.intro__n {
+.intro__dot {
   position: absolute;
-  top: 10px;
-  left: 12px;
-  font-family: var(--font-mono);
-  font-style: normal;
+  top: 50%;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: 9px;
+  background: linear-gradient(90deg, #fff, var(--cobalt-light));
+  box-shadow: 0 0 28px 6px rgba(36, 70, 230, 0.55);
+  opacity: 0;
+  transform: translate(-50%, -50%) rotate(0deg) scale(0);
+  animation:
+    intro-dot 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) 0.18s forwards,
+    intro-bar 0.45s cubic-bezier(0.7, 0, 0.2, 1) 0.72s forwards,
+    intro-spill 0.45s ease 1.12s forwards;
+}
+
+.intro__skip {
+  position: fixed;
+  right: max(16px, 2vw);
+  bottom: max(16px, 2vw);
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--fg);
+  font-weight: 600;
   font-size: 14px;
-  color: var(--cobalt-light);
-  counter-reset: n var(--n);
-  animation: intro-count 0.55s ease-out forwards;
+  cursor: pointer;
+  transition:
+    opacity 0.3s ease,
+    border-color 0.25s ease;
 }
 
-.intro__n::after {
-  content: counter(n);
+.intro__skip:hover {
+  border-color: var(--cobalt-light);
 }
 
-.intro__name {
-  font-family: var(--font-display);
-  font-stretch: 112%;
-  font-weight: 700;
-  font-size: 20px;
-  animation: intro-name 0.35s var(--ease-out) 0.2s both;
+@keyframes intro-dot {
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(0deg) scale(1);
+  }
 }
 
-@keyframes intro-tile {
+@keyframes intro-bar {
+  from {
+    opacity: 1;
+    width: 14px;
+    transform: translate(-50%, -50%) rotate(0deg) scale(1);
+  }
+  to {
+    opacity: 1;
+    width: min(34vw, 300px);
+    transform: translate(-50%, -50%) rotate(-22deg) scale(1);
+  }
+}
+
+@keyframes intro-spill {
+  from {
+    opacity: 1;
+    width: min(34vw, 300px);
+    transform: translate(-50%, -50%) rotate(-22deg) scale(1);
+  }
+  to {
+    opacity: 0;
+    width: min(70vw, 900px);
+    transform: translate(-50%, -50%) rotate(0deg) scale(1, 0.2);
+  }
+}
+
+@keyframes intro-letter {
   from {
     opacity: 0;
-    transform: scale(0.8) rotate(-8deg);
+    transform: translate3d(-0.4em, -0.25em, 0) rotateX(-95deg) rotateZ(-22deg);
   }
-}
-
-@keyframes intro-count {
+  40% {
+    opacity: 1;
+  }
   to {
-    --n: 27;
+    opacity: 1;
+    transform: none;
   }
 }
 
-@keyframes intro-name {
+@keyframes intro-glow {
   from {
     opacity: 0;
-    transform: translateY(10px);
   }
 }
 
-@keyframes intro-out {
+@keyframes intro-failsafe {
   to {
-    transform: translateY(-100%);
+    opacity: 0;
     visibility: hidden;
   }
 }
 
-@media (prefers-reduced-motion: reduce), (max-width: 759px) {
-  .intro {
-    display: none;
+@keyframes intro-hold {
+  from {
+    opacity: 0;
   }
 }

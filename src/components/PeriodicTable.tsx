@@ -4,13 +4,17 @@ import { elements, groups, tableIntro } from "@/content/home";
 export function PeriodicTable() {
   return (
     <section className="wrap" id="elements" aria-labelledby="elements-title">
-      <SectionHead
-        id="elements-title"
-        kicker={tableIntro.kicker}
-        title={tableIntro.title}
-      >
-        <p className="head__note">{tableIntro.hint}</p>
-      </SectionHead>
+      <div className="ptable__top">
+        <SectionHead
+          id="elements-title"
+          kicker={tableIntro.kicker}
+          title={tableIntro.title}
+        >
+          <p className="head__note">{tableIntro.hint}</p>
+        </SectionHead>
+        {/* The hero's particles fly here and form the Co tile. */}
+        <div className="ptable__co" data-stage="tile" aria-hidden="true" />
+      </div>
       <div className="ptable">
         <div className="ptable__legend" role="group" aria-label="Groups">
           {groups.map((group) => (

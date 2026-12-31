@@ -57,8 +57,8 @@ describe("site", () => {
 });
 
 describe("home content", () => {
-  it("keeps the headline short enough for the hero", () => {
-    expect(hero.headline.length).toBeLessThanOrEqual(3);
+  it("keeps the hero word to one short word, so it fits a phone", () => {
+    expect(hero.word).toMatch(/^[A-Za-z]{1,8}$/);
   });
 
   it("lists each technology once", () => {

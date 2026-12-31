@@ -24,7 +24,7 @@
   position: absolute;
   inset: 0 -16px;
   z-index: -1;
-  background: linear-gradient(90deg, rgba(43, 80, 255, 0.16), transparent 75%);
+  background: linear-gradient(90deg, rgba(36, 70, 230, 0.16), transparent 75%);
   transform: scaleX(0);
   transform-origin: left;
   transition: transform 0.6s var(--ease-out);

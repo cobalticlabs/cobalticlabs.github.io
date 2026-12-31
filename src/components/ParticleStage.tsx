@@ -1,14 +1,16 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { INTRO_OUT_EVENT, introCanPlay } from "@/lib/intro";
 import { WIDE_MIN_PX } from "@/lib/stage";
 
 const IDLE_TIMEOUT_MS = 2000;
 const IDLE_FALLBACK_MS = 300;
+const INTRO_FALLBACK_MS = 7500;
 const PHONE_FALLBACK_MS = 9000;
 const WAKE_EVENTS = ["pointerdown", "touchstart", "scroll", "keydown"];
 
-export function CobaltStage() {
+export function ParticleStage() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -17,14 +19,20 @@ export function CobaltStage() {
     const reduceMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
+    const load = () => import("@/lib/particle-scene");
     let stop: (() => void) | undefined;
     let cancelled = false;
-    const begin = () =>
-      import("@/lib/cobalt-scene").then(({ startCobaltScene }) => {
+    let started = false;
+    const begin = () => {
+      if (started) return;
+      started = true;
+      load().then(({ startParticleScene }) => {
         if (cancelled) return;
-        stop = startCobaltScene(canvas, reduceMotion) ?? undefined;
-        if (stop) canvas.classList.add("is-ready");
+        stop = startParticleScene(canvas, reduceMotion);
+        canvas.classList.add("is-ready");
       });
+    };
+
     const hasIdle = typeof window.requestIdleCallback === "function";
     let idle = 0;
     const schedule = () => {
@@ -33,15 +41,21 @@ export function CobaltStage() {
         : window.setTimeout(begin, IDLE_FALLBACK_MS);
     };
 
-    // Phones show the CSS glow first and build the 3D scene once the visitor
-    // touches or scrolls, so compiling it doesn't block the first load.
+    // Phones draw the particles once the visitor touches or scrolls, so the
+    // first load stays light.
     let wake: number | undefined;
     const wakeUp = () => {
       window.clearTimeout(wake);
       WAKE_EVENTS.forEach((e) => window.removeEventListener(e, wakeUp));
       schedule();
     };
-    if (window.innerWidth < WIDE_MIN_PX) {
+
+    if (introCanPlay()) {
+      // The particles gather as the intro word moves into place.
+      load();
+      window.addEventListener(INTRO_OUT_EVENT, begin, { once: true });
+      wake = window.setTimeout(begin, INTRO_FALLBACK_MS);
+    } else if (window.innerWidth < WIDE_MIN_PX) {
       WAKE_EVENTS.forEach((e) =>
         window.addEventListener(e, wakeUp, { once: true, passive: true }),
       );
@@ -53,6 +67,7 @@ export function CobaltStage() {
     return () => {
       cancelled = true;
       window.clearTimeout(wake);
+      window.removeEventListener(INTRO_OUT_EVENT, begin);
       WAKE_EVENTS.forEach((e) => window.removeEventListener(e, wakeUp));
       if (hasIdle) window.cancelIdleCallback(idle);
       else window.clearTimeout(idle);

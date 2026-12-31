@@ -203,7 +203,7 @@
 
 @keyframes demo-pulse {
   50% {
-    box-shadow: 0 0 0 6px rgba(143, 164, 255, 0.18);
+    box-shadow: 0 0 0 6px rgba(138, 158, 245, 0.18);
   }
 }
 

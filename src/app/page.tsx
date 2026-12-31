@@ -1,14 +1,15 @@
 import { AiDemo } from "@/components/AiDemo";
 import { AuditOffer } from "@/components/AuditOffer";
 import { BlogTeaser } from "@/components/BlogTeaser";
-import { CobaltStage } from "@/components/CobaltStage";
 import { Contact } from "@/components/Contact";
 import { Engagements } from "@/components/Engagements";
 import { Faq } from "@/components/Faq";
 import { Footer } from "@/components/Footer";
 import { Founder } from "@/components/Founder";
 import { Header } from "@/components/Header";
+import { Intro } from "@/components/Intro";
 import { Hero } from "@/components/Hero";
+import { ParticleStage } from "@/components/ParticleStage";
 import { PeriodicTable } from "@/components/PeriodicTable";
 import { Process } from "@/components/Process";
 import { Services } from "@/components/Services";
@@ -59,7 +60,8 @@ export default function Home() {
           __html: JSON.stringify([organization, faqPage]),
         }}
       />
-      <CobaltStage />
+      <ParticleStage />
+      <Intro />
       <Header />
       <Hero />
       <StackStrip />

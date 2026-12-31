@@ -11,7 +11,7 @@ export const work: Project[] = [
       "An AI assistant for lawyers that answers only from the case file in front of it, with a citation for every answer.",
     stat: { value: "40%", label: "less time reviewing case files" },
     background:
-      "radial-gradient(80% 90% at 30% 20%, #3d63ff, #0b2bb8 55%, #06080f)",
+      "radial-gradient(80% 90% at 30% 20%, #4a68ff, #142a9c 55%, #0a0b0e)",
     caseStudy: {
       summary:
         "AI for legal documents: lawyers upload case files and ask questions that are answered only from that case, with citations.",
@@ -41,7 +41,7 @@ export const work: Project[] = [
       "Booking, payments and built-in video calls for coaches and consultants, built end to end by one developer.",
     stat: { value: "1", label: "developer, frontend to payments" },
     background:
-      "radial-gradient(80% 90% at 70% 25%, #8fa4ff, #2b50ff 45%, #0c1120)",
+      "radial-gradient(80% 90% at 70% 25%, #8a9ef5, #2446e6 45%, #15171c)",
     href: "https://talkspresso.com/",
     screenshots: [
       {
@@ -79,7 +79,7 @@ export const work: Project[] = [
     summary:
       "Checks AI tool calls against the real database, so a model change ships only when nothing breaks.",
     background:
-      "radial-gradient(80% 90% at 40% 80%, #1f3bd6, #121a30 55%, #06080f)",
+      "radial-gradient(80% 90% at 40% 80%, #2446e6, #1c1f26 55%, #0a0b0e)",
     caseStudy: {
       summary:
         "Evaluation pipelines that grade tool-calling models on what they did to the database, not on what they said.",
@@ -109,7 +109,7 @@ export const work: Project[] = [
       "A free, open-source robot companion for the MacBook Touch Bar that shows what Claude Code is doing and answers its prompts.",
     stat: { value: "0%", label: "CPU while you're away" },
     background:
-      "radial-gradient(80% 90% at 60% 30%, #b89cff, #2b50ff 50%, #0c1120)",
+      "radial-gradient(80% 90% at 60% 30%, #c9773f, #142a9c 55%, #15171c)",
     href: "https://github.com/Abdulbaxit/barkley",
     screenshots: [
       {

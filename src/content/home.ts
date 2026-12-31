@@ -10,9 +10,11 @@ import type {
 
 export const hero = {
   eyebrow: "Software studio · Lahore, Pakistan",
-  headline: ["Software", "with *AI*", "built in."],
+  /** One big word, scrambled into from the brand by the intro. */
+  word: "Software",
+  tag: "with *AI* built in.",
   lede: "We design and build *websites, mobile apps and AI automations* for startups and growing businesses. One team, from the first call to launch day.",
-  hint: "Move your mouse over the shape",
+  hint: "Move your mouse over the atom",
 };
 
 export const stack = [
