@@ -56,8 +56,8 @@ from the geometry in `src/lib/particles.ts`. As the page scrolls the particles
 burst apart and re-form: on wide screens as the service in view beside the
 services (a browser, a phone or a network), then as the Co tile beside the
 periodic table. Where they go is worked out by `stagePose` in
-`src/lib/stage.ts`. The scene loads after the page (on phones after the first
-touch or scroll), stops drawing while hidden and holds still under
+`src/lib/stage.ts`. The scene loads once the page is idle (after the intro
+when it plays), stops drawing while hidden and holds still under
 `prefers-reduced-motion`.
 
 On a first visit to the home page on a wide screen, `Intro` plays once: a dot
